@@ -8,6 +8,7 @@ import {
   parseHostConsultationListQuery,
   type HostConsultationSearchParams,
 } from "@/features/host-consultations/query-state";
+import { HostConsultationSectionNavigation } from "@/features/host-consultations/section-navigation";
 import { readHostConsultations } from "@/features/host-consultations/queries";
 
 type HostConsultationsPageProps = {
@@ -33,6 +34,7 @@ export default async function HostConsultationsPage({
         description="접수된 내 집 상담 신청을 조건별로 조회하고 상세 내용을 확인합니다."
         title="상담 신청"
       />
+      <HostConsultationSectionNavigation activeSection="consultations" />
       <HostConsultationFilters query={query} />
       <HostConsultationListView data={consultations} query={query} />
     </div>
