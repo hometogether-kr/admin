@@ -107,6 +107,11 @@ export function adminApiFailureResult(error: AdminApiError): AdminActionError {
           return adminActionFailure("매물 사진은 최소 한 장을 유지해야 합니다. 마지막 사진은 삭제할 수 없습니다.");
       }
     }
+    if (error.operationId === "RIN-03" && error.status === 409) {
+      return adminActionFailure(
+        "상태를 저장하지 못했습니다. 최신 상담 상태를 확인한 뒤 다시 시도해 주세요.",
+      );
+    }
     switch (error.status) {
       case 400:
         return adminActionFailure(STATUS_ACTION_MESSAGES[400]);

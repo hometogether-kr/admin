@@ -55,6 +55,7 @@ export type AdminMutationRequest = AdminRequestBase & {
   readonly body?: AdminJsonBody;
   readonly responseSchema: z.ZodType | null;
   readonly revalidatePaths: readonly string[];
+  readonly revalidateOnConflict?: boolean;
   readonly successMessage: string;
 };
 
@@ -136,6 +137,16 @@ function revalidateMutationPaths(
   }
 }
 
+function mutationFailure(
+  request: AdminMutationRequest,
+  error: AdminApiError,
+): AdminActionResult {
+  if (request.revalidateOnConflict && error.status === 409) {
+    revalidateMutationPaths(request.operationId, request.revalidatePaths);
+  }
+  return adminApiFailureResult(error);
+}
+
 async function clearFailedRefresh(
   request: AdminMutationRequest,
   status: number | undefined,
@@ -199,7 +210,7 @@ async function refreshAndReplay(
     revalidateMutationPaths(request.operationId, request.revalidatePaths);
     return adminActionSuccess(request.successMessage);
   } catch (cause) {
-    if (cause instanceof AdminApiError) return adminApiFailureResult(cause);
+    if (cause instanceof AdminApiError) return mutationFailure(request, cause);
     if (cause instanceof Error) {
       return adminApiFailureResult(new AdminApiError({
         kind: "unexpected",
@@ -223,7 +234,7 @@ async function mutateAdminApiWithSession(
     if (cause instanceof AdminApiError && cause.status === 401) {
       return refreshAndReplay(request);
     }
-    if (cause instanceof AdminApiError) return adminApiFailureResult(cause);
+    if (cause instanceof AdminApiError) return mutationFailure(request, cause);
     if (cause instanceof Error) {
       return adminApiFailureResult(new AdminApiError({
         kind: "unexpected",
