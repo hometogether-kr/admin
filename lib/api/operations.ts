@@ -7,6 +7,10 @@ import {
 
 export { ADMIN_ROLES, type AdminRole };
 export type AdminOperationDomain =
+  | "operationCustomers"
+  | "operationRooms"
+  | "operationApplications"
+  | "operationContracts"
   | "users"
   | "rooms"
   | "reservations"
@@ -36,6 +40,29 @@ export type AdminOperationContract = {
 };
 
 export const ADMIN_OPERATIONS = [
+  { id: "OPC-01", domain: "operationCustomers", method: "GET", path: "/admin/operation/customers", roles: ["super"], successStatus: 200, response: "Paginated<OperatingCustomer>", query: ["page", "limit", "type", "name", "phone"], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPC-02", domain: "operationCustomers", method: "GET", path: "/admin/operation/customers/{id}", roles: ["super"], successStatus: 200, response: "OperatingCustomerDetail", query: [], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPC-03", domain: "operationCustomers", method: "POST", path: "/admin/operation/customers", roles: ["super"], successStatus: 201, response: "{customer,duplicateCandidates}", query: [], body: ["type", "name", "phone", "gender?", "address?"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPR-01", domain: "operationRooms", method: "GET", path: "/admin/operation/rooms", roles: ["super"], successStatus: 200, response: "Paginated<OperatingRoom>", query: ["page", "limit", "linkStatus", "hostId", "name", "scheduleHold"], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPR-02", domain: "operationRooms", method: "GET", path: "/admin/operation/rooms/{id}", roles: ["super"], successStatus: 200, response: "OperatingRoom", query: [], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPR-03", domain: "operationRooms", method: "GET", path: "/admin/operation/rooms/{id}/link-candidates", roles: ["super"], successStatus: 200, response: "{items}", query: [], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPR-04", domain: "operationRooms", method: "POST", path: "/admin/operation/rooms", roles: ["super"], successStatus: 201, response: "OperatingRoom", query: [], body: ["hostId", "name", "monthlyRentKrw?", "managementFeeKrw?", "exitFeeKrw?", "depositKrw?", "depositAuto?", "hostAddress?"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPR-05", domain: "operationRooms", method: "PATCH", path: "/admin/operation/rooms/{id}/link", roles: ["super"], successStatus: 200, response: "OperatingRoom", query: [], body: ["action", "siteRoomId?", "expectedVersion"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPR-06", domain: "operationRooms", method: "GET", path: "/admin/operation/rooms/{id}/schedule", roles: ["super"], successStatus: 200, response: "OperationSchedule", query: ["from", "to", "includeEnded"], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPR-07", domain: "operationRooms", method: "GET", path: "/admin/operation/site-rooms/{roomId}/schedule", roles: ["super"], successStatus: 200, response: "OperationSchedule", query: ["from", "to", "includeEnded"], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPA-01", domain: "operationApplications", method: "GET", path: "/admin/operation/applications", roles: ["super"], successStatus: 200, response: "Paginated<StudentApplication>", query: ["page", "limit", "processingStatus", "linkStatus", "name", "phone"], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPA-02", domain: "operationApplications", method: "GET", path: "/admin/operation/applications/{id}", roles: ["super"], successStatus: 200, response: "StudentApplicationDetail", query: [], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPA-03", domain: "operationApplications", method: "PATCH", path: "/admin/operation/applications/{id}", roles: ["super"], successStatus: 200, response: "StudentApplicationDetail", query: [], body: ["expectedVersion", "guardianPhone?", "guardianRelation?", "school?", "acquisitionSource?"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPA-04", domain: "operationApplications", method: "PATCH", path: "/admin/operation/applications/{id}/link", roles: ["super"], successStatus: 200, response: "StudentApplicationDetail", query: [], body: ["expectedVersion", "customerId"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPA-05", domain: "operationApplications", method: "POST", path: "/admin/operation/applications/{id}/close", roles: ["super"], successStatus: 200, response: "StudentApplicationDetail", query: [], body: ["expectedVersion", "reason"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OPA-06", domain: "operationApplications", method: "POST", path: "/admin/operation/applications/{id}/confirm", roles: ["super"], successStatus: 200, response: "StudentApplicationDetail", query: [], body: ["expectedVersion", "operatingRoomId", "startDate", "plannedEndDate", "previousContractId?", "monthlyRentKrw?", "managementFeeKrw?", "exitFeeKrw?", "depositKrw?"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OCT-01", domain: "operationContracts", method: "GET", path: "/admin/operation/contracts/{id}", roles: ["super"], successStatus: 200, response: "OfflineContractDetail", query: [], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OCT-02", domain: "operationContracts", method: "POST", path: "/admin/operation/contracts", roles: ["super"], successStatus: 201, response: "OfflineContractDetail", query: [], body: ["operatingRoomId", "guestId", "startDate", "plannedEndDate", "previousContractId?", "monthlyRentKrw?", "managementFeeKrw?", "exitFeeKrw?", "depositKrw?"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OCT-03", domain: "operationContracts", method: "PATCH", path: "/admin/operation/contracts/{id}", roles: ["super"], successStatus: 200, response: "OfflineContractDetail", query: [], body: ["expectedVersion", "startDate?", "plannedEndDate?", "monthlyRentKrw?", "managementFeeKrw?", "exitFeeKrw?", "depositKrw?"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OCT-04", domain: "operationContracts", method: "POST", path: "/admin/operation/contracts/{id}/cancel", roles: ["super"], successStatus: 200, response: "OfflineContractDetail", query: [], body: ["expectedVersion", "reason?"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OCT-05", domain: "operationContracts", method: "POST", path: "/admin/operation/contracts/{id}/end", roles: ["super"], successStatus: 200, response: "OfflineContractDetail", query: [], body: ["expectedVersion", "reason?", "actualEndDate?"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OCT-06", domain: "operationContracts", method: "POST", path: "/admin/operation/contracts/{id}/early-exit", roles: ["super"], successStatus: 200, response: "OfflineContractDetail", query: [], body: ["expectedVersion", "reason", "actualEndDate"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "OCT-07", domain: "operationContracts", method: "POST", path: "/admin/operation/contracts/{id}/release-review-hold", roles: ["super"], successStatus: 200, response: "OfflineContractDetail", query: [], body: ["expectedVersion", "reason?"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
   { id: "GRR-01", domain: "guestRegionRequests", method: "GET", path: "/admin/guest-region-requests", roles: ["cs", "super"], successStatus: 200, response: "{items,total,page,limit,totalPages}", query: ["page", "limit"], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
   { id: "USR-01", domain: "users", method: "GET", path: "/admin/users", roles: ["super"], successStatus: 200, response: "AdminUserSummary[]", query: [], body: [], requestSource: "not-applicable", rolesSource: "local-controller" },
   { id: "USR-02", domain: "users", method: "GET", path: "/admin/users/{id}", roles: ["super"], successStatus: 200, response: "AdminUserDetail", query: [], body: [], requestSource: "not-applicable", rolesSource: "local-controller" },
@@ -96,3 +123,10 @@ export type AdminMutationOperationId = Exclude<
   AdminOperationId,
   AdminReadOperationId
 >;
+
+export type OperationMutationOperationId = Exclude<
+  Extract<AdminOperation, { readonly domain: "operationCustomers" | "operationRooms" | "operationApplications" | "operationContracts" }>,
+  { readonly method: "GET" }
+>["id"];
+
+export const IDEMPOTENT_OPERATION_IDS = ["OPC-03", "OPR-04", "OCT-02"] as const satisfies readonly AdminMutationOperationId[];
