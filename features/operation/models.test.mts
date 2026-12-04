@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { AdminApiError, adminApiFailureResult } from "@/lib/api/errors";
 import { normalizeReturnTo } from "@/lib/auth/return-to";
 import { roleCanAccessMenu } from "@/lib/auth/roles";
 import {
@@ -232,4 +233,19 @@ test("GET 검색 폼의 빈 필드·하이픈 연락처를 정규화해 로그�
     normalizeReturnTo("/operation/customers?name=&redirect=evil"),
     "/",
   );
+});
+
+test("알 수 없는 운영 오류 코드도 안전한 문자열 안내로 처리한다", () => {
+  for (const code of ["__proto__", "constructor", "toString", "UNKNOWN_CODE"]) {
+    const result = adminApiFailureResult(
+      new AdminApiError({
+        kind: "http",
+        operationId: "OPR-05",
+        status: 409,
+        code,
+      }),
+    );
+    assert.equal(typeof result.message, "string");
+    assert.match(result.message, /충돌/);
+  }
 });

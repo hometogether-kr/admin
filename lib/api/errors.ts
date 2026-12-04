@@ -103,7 +103,9 @@ export function adminApiFailureResult(error: AdminApiError): AdminActionError {
       ACCEPTED_PERIOD_OVERLAP: "기존 온라인·오프라인 계약 기간이 겹쳐 연결할 수 없습니다. 계약 일정을 확인해 주세요.",
       LEGACY_CONTRACT_PERIOD_UNVERIFIED: "기존 계약 기간을 확인할 수 없습니다. 일정을 검토한 뒤 연결해 주세요.",
     };
-    if (error.code && messages[error.code]) return adminActionFailure(messages[error.code]);
+    if (error.code && Object.hasOwn(messages, error.code)) {
+      return adminActionFailure(messages[error.code]);
+    }
   }
 
   if (error.kind === "http" && error.status === 409 && error.code === "VERSION_CONFLICT" && error.conflict) {
