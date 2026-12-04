@@ -4,7 +4,7 @@ import ky, { TimeoutError, type Options } from "ky";
 import { z } from "zod";
 
 import { AdminApiError, adminApiStatusError } from "@/lib/api/errors";
-import type { AdminOperationId } from "@/lib/api/operations";
+import { IDEMPOTENT_OPERATION_IDS, type AdminOperationId } from "@/lib/api/operations";
 import {
   buildAdminOperationPath,
   buildAdminSearchParams,
@@ -33,6 +33,7 @@ export type AdminTransportRequest = {
   readonly pathParameters?: AdminPathParameters;
   readonly query?: AdminQuery;
   readonly body?: AdminJsonBody;
+  readonly idempotencyKey?: string;
 };
 
 const adminApi = ky.create({
@@ -51,10 +52,19 @@ function requestOptions(request: AdminTransportRequest): Options {
     request.operationId,
     request.session,
   );
+  const requiresKey = IDEMPOTENT_OPERATION_IDS.some((id) => id === operation.id);
+  const key = z.uuid().safeParse(request.idempotencyKey);
+  if ((requiresKey && !key.success) || (!requiresKey && request.idempotencyKey !== undefined)) {
+    throw new AdminApiError({ kind: "request", operationId: operation.id });
+  }
+  if (operation.domain.startsWith("operation") && operation.body.some((field) => field === "expectedVersion")) {
+    const version = z.number().int().min(1).max(2_147_483_647).safeParse(request.body?.expectedVersion);
+    if (!version.success) throw new AdminApiError({ kind: "request", operationId: operation.id });
+  }
   const searchParams = buildAdminSearchParams(operation, request.query);
   return {
     method: operation.method,
-    headers: { Authorization: `Bearer ${request.session.accessToken}` },
+    headers: { Authorization: `Bearer ${request.session.accessToken}`, ...(requiresKey && key.success ? { "Idempotency-Key": key.data.toLowerCase() } : {}) },
     ...(searchParams === undefined ? {} : { searchParams }),
     ...(request.body === undefined ? {} : { json: request.body }),
   };
@@ -67,8 +77,9 @@ async function responseFor(request: AdminTransportRequest): Promise<Response> {
     request.session,
   );
   const path = buildAdminOperationPath(operation, request.pathParameters);
+  const options = requestOptions(request);
   try {
-    return await adminApi(path, requestOptions(request));
+    return await adminApi(path, options);
   } catch (cause) {
     if (cause instanceof TimeoutError) {
       throw new AdminApiError({ kind: "timeout", operationId: operation.id, cause });
@@ -99,7 +110,7 @@ export async function executeAdminJson<Schema extends z.ZodType>(
   }
   const response = await responseFor(input.request);
   if (response.status !== operation.successStatus) {
-    throw await adminApiStatusError(response, input.request.operationId);
+    throw await adminApiStatusError(response, input.request.operationId, input.request.pathParameters?.id);
   }
   let payload: unknown;
   try {
@@ -139,6 +150,6 @@ export async function executeAdminNoContent(
   }
   const response = await responseFor(request);
   if (response.status !== operation.successStatus) {
-    throw await adminApiStatusError(response, request.operationId);
+    throw await adminApiStatusError(response, request.operationId, request.pathParameters?.id);
   }
 }
