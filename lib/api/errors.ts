@@ -1,6 +1,7 @@
 import "server-only";
 
 import { adminActionFailure, type AdminActionError } from "@/lib/actions/result";
+import { parseOperationConflict, type OperationConflict } from "@/lib/api/operation-schemas";
 import type { AdminOperationId } from "@/lib/api/operations";
 import { adminHttpErrorSchema } from "@/lib/api/http-error-schema";
 
@@ -24,6 +25,7 @@ type AdminApiErrorInput = {
   readonly status?: number;
   readonly code?: string;
   readonly cause?: Error;
+  readonly conflict?: OperationConflict;
 };
 
 const INTERNAL_MESSAGES = {
@@ -44,6 +46,7 @@ export class AdminApiError extends Error {
   readonly operationId: AdminOperationId;
   readonly status: number | undefined;
   readonly code: string | undefined;
+  readonly conflict: OperationConflict | undefined;
 
   constructor(input: AdminApiErrorInput) {
     super(INTERNAL_MESSAGES[input.kind], { cause: input.cause });
@@ -51,6 +54,7 @@ export class AdminApiError extends Error {
     this.operationId = input.operationId;
     this.status = input.status;
     this.code = input.code;
+    this.conflict = input.conflict;
   }
 }
 
@@ -63,26 +67,36 @@ const STATUS_ACTION_MESSAGES = {
   422: "입력값을 확인해 주세요.",
 } as const;
 
-export async function adminApiStatusError(response: Response, operationId: AdminOperationId): Promise<AdminApiError> {
+export async function adminApiStatusError(response: Response, operationId: AdminOperationId, expectedId?: string): Promise<AdminApiError> {
   let cause: Error | undefined;
   let code: string | undefined;
+  let conflict: OperationConflict | undefined;
   try {
     const payload: unknown = await response.json();
     const parsed = adminHttpErrorSchema.safeParse(payload);
     if (!parsed.success) cause = parsed.error;
-    else if (parsed.data.statusCode === response.status) code = parsed.data.code;
+    else if (parsed.data.statusCode === response.status) {
+      code = parsed.data.code;
+      if (response.status === 409 && code === "VERSION_CONFLICT") {
+        conflict = parseOperationConflict(operationId, parsed.data.current, expectedId);
+      }
+    }
   } catch (parseCause) {
     if (parseCause instanceof Error) cause = parseCause;
     else throw parseCause;
   }
   return new AdminApiError({
     kind: response.status >= 400 && response.status <= 599 ? "http" : "unexpectedStatus",
-    operationId, status: response.status, code, cause,
+    operationId, status: response.status, code, cause, conflict,
   });
 }
 
 export function adminApiFailureResult(error: AdminApiError): AdminActionError {
   // Upstream bodies and internal causes stay server-side; clients receive stable Korean copy.
+  if (error.kind === "http" && error.status === 409 && error.code === "VERSION_CONFLICT" && error.conflict) {
+    return { kind: "error", message: "다른 작업자가 수정했습니다. 최신 내용과 입력값을 비교한 뒤 다시 저장해 주세요.", conflict: error.conflict };
+  }
+
   if (error.kind === "http" || error.kind === "refresh") {
     if (error.kind === "http" && (error.status === 400 || error.status === 409)
       && error.operationId.startsWith("ROM-")) {

@@ -1,7 +1,9 @@
+import type { OperationConflict } from "@/lib/api/operation-schemas";
+
 export type AdminActionResult =
   | { readonly kind: "idle" }
   | { readonly kind: "success"; readonly message: string }
-  | { readonly kind: "error"; readonly message: string };
+  | { readonly kind: "error"; readonly message: string; readonly conflict?: OperationConflict };
 
 export type AdminActionError = Extract<
   AdminActionResult,
@@ -22,3 +24,9 @@ export function adminActionSuccess(message: string): AdminActionSuccess {
 export function adminActionFailure(message: string): AdminActionError {
   return { kind: "error", message };
 }
+
+// Opt-in response data; legacy mutate keeps its exact result shape.
+export type AdminDataActionResult<Data> =
+  | { readonly kind: "idle" }
+  | { readonly kind: "success"; readonly message: string; readonly data: Data }
+  | AdminActionError;
