@@ -93,6 +93,19 @@ export async function adminApiStatusError(response: Response, operationId: Admin
 
 export function adminApiFailureResult(error: AdminApiError): AdminActionError {
   // Upstream bodies and internal causes stay server-side; clients receive stable Korean copy.
+  if (["OPC-03", "OPR-04", "OPR-05"].includes(error.operationId) && error.kind === "http" && (error.status === 400 || error.status === 409)) {
+    const messages: Readonly<Record<string, string>> = {
+      IDEMPOTENCY_KEY_REUSED: "이 등록 요청은 다른 내용으로 이미 처리됐습니다. 목록에서 등록 결과를 확인한 뒤 새 등록을 시작해 주세요.",
+      CUSTOMER_TYPE_MISMATCH: "방을 등록할 호스트 고객을 다시 선택해 주세요.",
+      ROOM_SCHEDULE_UNVERIFIED: "방의 계약 일정을 확인 중입니다. 보류 사유와 계약을 확인한 뒤 연결해 주세요.",
+      SITE_ROOM_ALREADY_LINKED: "선택한 사이트 매물은 다른 운영 방에 연결돼 있습니다. 연결 대상을 다시 확인해 주세요.",
+      OPERATING_ROOM_ALREADY_LINKED: "이미 다른 사이트 매물에 연결돼 있습니다. 현재 연결을 해제한 뒤 변경해 주세요.",
+      ACCEPTED_PERIOD_OVERLAP: "기존 온라인·오프라인 계약 기간이 겹쳐 연결할 수 없습니다. 계약 일정을 확인해 주세요.",
+      LEGACY_CONTRACT_PERIOD_UNVERIFIED: "기존 계약 기간을 확인할 수 없습니다. 일정을 검토한 뒤 연결해 주세요.",
+    };
+    if (error.code && messages[error.code]) return adminActionFailure(messages[error.code]);
+  }
+
   if (error.kind === "http" && error.status === 409 && error.code === "VERSION_CONFLICT" && error.conflict) {
     return { kind: "error", message: "다른 작업자가 수정했습니다. 최신 내용과 입력값을 비교한 뒤 다시 저장해 주세요.", conflict: error.conflict };
   }

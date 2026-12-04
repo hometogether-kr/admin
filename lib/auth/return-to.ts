@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { normalizeOperationReturnTo } from "./operation-return-to";
 
 export const ADMIN_RETURN_TO_REQUEST_HEADER =
   "x-hometogether-admin-return-to";
@@ -44,6 +45,7 @@ const rawQueryPairSchema = z.tuple([
 const returnToInputSchema = z.string();
 
 export function normalizeReturnTo(input: unknown): string {
+  if (typeof input === "string" && (input === "/operation" || input.startsWith("/operation/"))) return normalizeOperationReturnTo(input);
   const parsedInput = returnToInputSchema.safeParse(input);
   if (
     !parsedInput.success ||

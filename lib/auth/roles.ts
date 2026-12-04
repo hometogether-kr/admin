@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ADMIN_ROLES, type AdminRole } from "@/lib/api/operations";
 
 export const ADMIN_MENU_ITEMS = [
+  { id: "operation", label: "운영 CRM", path: "/operation" },
   { id: "users", label: "Users", path: "/users" },
   { id: "rooms", label: "Rooms", path: "/rooms" },
   { id: "reservations", label: "Reservations", path: "/reservations" },
@@ -36,6 +37,7 @@ export const ADMIN_MENU_REQUEST_HEADER = "x-hometogether-admin-menu-id";
 
 export const ADMIN_ROLE_MENUS = {
   super: [
+    "operation",
     "users",
     "rooms",
     "reservations",

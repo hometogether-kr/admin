@@ -29,6 +29,7 @@ import {
 } from "@/components/admin/navigation";
 
 const SHELL_MENU_ICONS = {
+  operation: HouseLineIcon,
   users: UsersIcon,
   rooms: HouseLineIcon,
   reservations: CalendarDotsIcon,
