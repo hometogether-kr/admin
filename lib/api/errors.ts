@@ -108,6 +108,15 @@ export function adminApiFailureResult(error: AdminApiError): AdminActionError {
     }
   }
 
+  if (["OPA-03", "OPA-04", "OPA-05"].includes(error.operationId) && error.kind === "http") {
+    if (error.status === 409 && error.code === "STUDENT_APPLICATION_STATE_INVALID") {
+      return adminActionFailure("접수 상태의 신청만 고객을 연결하거나 이탈 처리할 수 있습니다. 최신 처리 상태를 확인해 주세요.");
+    }
+    if (error.status === 400 && error.code === "CUSTOMER_TYPE_MISMATCH") {
+      return adminActionFailure("입주신청은 게스트 고객에게만 연결할 수 있습니다. 고객 유형을 확인해 주세요.");
+    }
+  }
+
   if (error.kind === "http" && error.status === 409 && error.code === "VERSION_CONFLICT" && error.conflict) {
     return { kind: "error", message: "다른 작업자가 수정했습니다. 최신 내용과 입력값을 비교한 뒤 다시 저장해 주세요.", conflict: error.conflict };
   }

@@ -14,13 +14,16 @@ export function normalizeOperationReturnTo(input: string): string {
   if (path === "/operation") keys = [];
   else if (path === "/operation/customers")
     keys = ["page", "limit", "type", "name", "phone"];
+  else if (path === "/operation/applications")
+    keys = ["page", "limit", "processingStatus", "linkStatus", "name", "phone"];
   else if (path === "/operation/rooms")
     keys = ["page", "limit", "linkStatus", "hostId", "name", "scheduleHold"];
   else if (path === "/operation/customers/new") keys = [];
   else if (path === "/operation/rooms/new")
     keys = ["page", "limit", "name", "hostId"];
   else {
-    const match = /^\/operation\/(customers|rooms)\/([^/]+)$/u.exec(path);
+    const match =
+      /^\/operation\/(customers|rooms|applications)\/([^/]+)$/u.exec(path);
     if (!match || !z.uuid().safeParse(match[2]).success) return "/";
     keys = match[1] === "rooms" ? ["from", "to", "includeEnded"] : [];
   }
@@ -40,6 +43,7 @@ export function normalizeOperationReturnTo(input: string): string {
       !value.trim() &&
       [
         "type",
+        "processingStatus",
         "name",
         "phone",
         "linkStatus",
@@ -77,10 +81,19 @@ export function normalizeOperationReturnTo(input: string): string {
       !["true", "false"].includes(value)
     )
       return "/";
+    if (
+      key === "processingStatus" &&
+      !["received", "contracted", "closed"].includes(value)
+    )
+      return "/";
     if (key === "type" && !["guest", "host"].includes(value)) return "/";
     if (
       key === "linkStatus" &&
-      !["unlinked", "review", "confirmed"].includes(value)
+      !(
+        path === "/operation/applications"
+          ? ["pending", "review", "linked"]
+          : ["unlinked", "review", "confirmed"]
+      ).includes(value)
     )
       return "/";
   }
