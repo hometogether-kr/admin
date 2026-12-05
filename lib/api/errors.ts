@@ -93,6 +93,18 @@ export async function adminApiStatusError(response: Response, operationId: Admin
 
 export function adminApiFailureResult(error: AdminApiError): AdminActionError {
   // Upstream bodies and internal causes stay server-side; clients receive stable Korean copy.
+  if (["OCT-03", "OCT-04", "OCT-05", "OCT-06", "OCT-07"].includes(error.operationId) && error.kind === "http" && (error.status === 400 || error.status === 409)) {
+    const messages: Readonly<Record<string, string>> = {
+      OFFLINE_CONTRACT_STATE_INVALID: "현재 계약 상태에서는 이 작업을 할 수 없습니다. 상태·입주일·예정 퇴실일과 검토 보류를 확인해 주세요.",
+      ACCEPTED_PERIOD_OVERLAP: "다른 온라인·오프라인 계약의 확보 기간과 겹칩니다. 방 일정을 확인해 주세요.",
+      PREVIOUS_CONTRACT_HAS_SUCCESSOR: "연결된 후속 계약을 먼저 취소한 뒤 이 계약을 취소해 주세요.",
+      PREVIOUS_CONTRACT_PERIOD_OVERLAP: "이전·후속 계약의 확보 기간과 경계가 겹칩니다. 연결된 계약의 기간을 확인해 주세요.",
+      PREVIOUS_CONTRACT_INVALID: "이전 계약의 게스트·방·호스트와 취소 여부를 확인해 주세요.",
+      ROOM_SCHEDULE_UNVERIFIED: "방 또는 계약의 일정 검토 보류를 먼저 확인해 주세요. 확인되지 않은 일정을 늘리거나 확정할 수 없습니다.",
+      LEGACY_CONTRACT_PERIOD_UNVERIFIED: "기존 계약 기간을 확인할 수 없습니다. 방 일정을 검토해 주세요.",
+    };
+    if (error.code && Object.hasOwn(messages, error.code)) return adminActionFailure(messages[error.code]);
+  }
   if (["OCT-02", "OPA-06"].includes(error.operationId) && error.kind === "http" && (error.status === 400 || error.status === 409)) {
     const messages: Readonly<Record<string, string>> = {
       IDEMPOTENCY_KEY_REUSED: "다른 입력으로 이미 처리된 등록 요청입니다. 기존 계약과 방 일정을 확인한 뒤 새 등록을 시작해 주세요.",
