@@ -25,6 +25,10 @@ export function normalizeOperationReturnTo(input: string): string {
     const id = path.split("/")[3];
     if (!z.uuid().safeParse(id).success) return "/";
     keys = ["page", "limit", "name", "roomId"];
+  } else if (/^\/operation\/contracts\/[^/]+\/(renew|move)$/u.test(path)) {
+    const segments = path.split("/");
+    if (!z.uuid().safeParse(segments[3]).success) return "/";
+    keys = segments[4] === "renew" ? [] : ["page", "limit", "name", "roomId"];
   } else if (path === "/operation/rooms/new")
     keys = ["page", "limit", "name", "hostId"];
   else {
