@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { refreshRelatedViews } from "./cache";
 import { z } from "zod";
 import { runAdminMutationAction } from "@/lib/actions/mutation";
 import {
@@ -25,20 +25,6 @@ import {
 } from "./models";
 import { roomHref } from "@/features/operation/query-state";
 
-// These constant patterns cover host/customer histories and online requests
-// that the API may automatically cancel when accepting an offline period.
-function refreshRelatedViews() {
-  revalidatePath("/operation", "layout");
-  for (const path of [
-    "/reservations",
-    "/reservations/[id]",
-    "/contracts",
-    "/contracts/[id]",
-    "/rooms",
-    "/rooms/[id]",
-  ])
-    revalidatePath(path, "page");
-}
 function periodInput(data: FormData) {
   return {
     startDate: data.get("startDate"),
