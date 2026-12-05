@@ -15,6 +15,7 @@ import {
   safePhotoHref,
 } from "./models";
 
+import { contractHref } from "@/features/operation-contracts/models";
 export function ApplicationDetails({
   application: a,
 }: {
@@ -94,7 +95,17 @@ export function ApplicationDetails({
         <Section title="확정 계약 요약">
           <DefinitionList
             items={[
-              { label: "계약 ID", value: a.contract.id },
+              {
+                label: "계약 ID",
+                value: (
+                  <Link
+                    className={linkClass}
+                    href={contractHref(a.contract.id)}
+                  >
+                    {a.contract.id}
+                  </Link>
+                ),
+              },
               {
                 label: "상태",
                 value: `${label(a.contract.state, contractStates)} · ${label(a.contract.lifecycle, lifecycleLabels)}`,
