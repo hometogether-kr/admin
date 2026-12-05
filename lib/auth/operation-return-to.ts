@@ -19,11 +19,19 @@ export function normalizeOperationReturnTo(input: string): string {
   else if (path === "/operation/rooms")
     keys = ["page", "limit", "linkStatus", "hostId", "name", "scheduleHold"];
   else if (path === "/operation/customers/new") keys = [];
-  else if (path === "/operation/rooms/new")
+  else if (path === "/operation/contracts/new")
+    keys = ["page", "limit", "name", "guestId", "roomId"];
+  else if (/^\/operation\/applications\/[^/]+\/confirm$/u.test(path)) {
+    const id = path.split("/")[3];
+    if (!z.uuid().safeParse(id).success) return "/";
+    keys = ["page", "limit", "name", "roomId"];
+  } else if (path === "/operation/rooms/new")
     keys = ["page", "limit", "name", "hostId"];
   else {
     const match =
-      /^\/operation\/(customers|rooms|applications)\/([^/]+)$/u.exec(path);
+      /^\/operation\/(customers|rooms|applications|contracts)\/([^/]+)$/u.exec(
+        path,
+      );
     if (!match || !z.uuid().safeParse(match[2]).success) return "/";
     keys = match[1] === "rooms" ? ["from", "to", "includeEnded"] : [];
   }
@@ -48,6 +56,8 @@ export function normalizeOperationReturnTo(input: string): string {
         "phone",
         "linkStatus",
         "hostId",
+        "guestId",
+        "roomId",
         "scheduleHold",
         "from",
         "to",
@@ -73,7 +83,11 @@ export function normalizeOperationReturnTo(input: string): string {
         Number(value) > (key === "limit" ? 100 : 100000))
     )
       return "/";
-    if (key === "hostId" && !z.uuid().safeParse(value).success) return "/";
+    if (
+      ["hostId", "guestId", "roomId"].includes(key) &&
+      !z.uuid().safeParse(value).success
+    )
+      return "/";
     if (["from", "to"].includes(key) && !z.iso.date().safeParse(value).success)
       return "/";
     if (

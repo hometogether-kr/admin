@@ -1,0 +1,160 @@
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { money } from "@/features/operation/presentation";
+import type { OperatingRoom } from "@/lib/api/operation-schemas";
+import {
+  amountFields,
+  amountLabels,
+  type AmountField,
+  type AmountMode,
+} from "./models";
+export type TermsDraft = {
+  startDate: string;
+  plannedEndDate: string;
+  modes: Record<AmountField, AmountMode>;
+  amounts: Record<AmountField, string>;
+};
+export const emptyTerms = (): TermsDraft => ({
+  startDate: "",
+  plannedEndDate: "",
+  modes: {
+    monthlyRentKrw: "default",
+    managementFeeKrw: "default",
+    exitFeeKrw: "default",
+    depositKrw: "default",
+  },
+  amounts: {
+    monthlyRentKrw: "",
+    managementFeeKrw: "",
+    exitFeeKrw: "",
+    depositKrw: "",
+  },
+});
+export function TermsFields({
+  room,
+  draft,
+  onChange,
+  disabled,
+}: {
+  readonly room: OperatingRoom;
+  readonly draft: TermsDraft;
+  readonly onChange: (draft: TermsDraft) => void;
+  readonly disabled: boolean;
+}) {
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Input
+          id="contract-start"
+          label="입주일"
+          type="date"
+          name="startDate"
+          value={draft.startDate}
+          onChange={(e) => onChange({ ...draft, startDate: e.target.value })}
+          required
+          disabled={disabled}
+        />
+        <Input
+          id="contract-end"
+          label="예정 퇴실일 (마지막 거주일 포함)"
+          type="date"
+          name="plannedEndDate"
+          value={draft.plannedEndDate}
+          onChange={(e) =>
+            onChange({ ...draft, plannedEndDate: e.target.value })
+          }
+          min={draft.startDate || undefined}
+          required
+          disabled={disabled}
+        />
+      </div>
+      <p className="text-compact text-ink-subtle">
+        금액은 원 단위입니다. 방 기본값은 등록 시점의 값을 적용합니다. 계약
+        금액을 고정하려면 직접 입력을 선택해 주세요.
+      </p>
+      {amountFields.map((field) => (
+        <div key={field} className="grid gap-3 sm:grid-cols-2">
+          <Select
+            id={`contract-${field}-mode`}
+            label={`${amountLabels[field]} 적용 방식`}
+            name={`${field}Mode`}
+            value={draft.modes[field]}
+            onChange={(e) =>
+              onChange({
+                ...draft,
+                modes: {
+                  ...draft.modes,
+                  [field]: e.target.value as AmountMode,
+                },
+              })
+            }
+            disabled={disabled}
+            options={[
+              {
+                value: "default",
+                label: `방 기본값 사용 (${money(room[field])})`,
+              },
+              { value: "custom", label: "계약 금액 직접 입력" },
+              { value: "none", label: "미입력 (null)" },
+            ]}
+          />
+          {draft.modes[field] === "custom" ? (
+            <Input
+              id={`contract-${field}`}
+              label={`${amountLabels[field]} (원)`}
+              name={field}
+              value={draft.amounts[field]}
+              onChange={(e) =>
+                onChange({
+                  ...draft,
+                  amounts: { ...draft.amounts, [field]: e.target.value },
+                })
+              }
+              inputMode="numeric"
+              pattern="[0-9]+"
+              maxLength={10}
+              required
+              disabled={disabled}
+              hint="0~1,000,000,000원의 정수"
+            />
+          ) : (
+            <p className="self-center">
+              {draft.modes[field] === "none"
+                ? "금액 미입력으로 등록합니다."
+                : `현재 방 기본값: ${money(room[field])}`}
+            </p>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+export function TermsSummary({
+  room,
+  draft,
+}: {
+  readonly room: OperatingRoom;
+  readonly draft: TermsDraft;
+}) {
+  return (
+    <div className="grid gap-2">
+      <p>
+        계약 기간: {draft.startDate || "미입력"} ~{" "}
+        {draft.plannedEndDate || "미입력"} (퇴실일 포함)
+      </p>
+      {amountFields.map((f) => (
+        <p key={f}>
+          {amountLabels[f]}:{" "}
+          {draft.modes[f] === "default"
+            ? `방 기본값 (${money(room[f])}, 등록 시점 적용)`
+            : draft.modes[f] === "none"
+              ? "미입력"
+              : `${draft.amounts[f] || "미입력"}원`}
+        </p>
+      ))}
+      <p className="font-semibold">
+        확정하면 겹치는 미수락 온라인 요청이 자동 취소될 수 있습니다.
+      </p>
+    </div>
+  );
+}

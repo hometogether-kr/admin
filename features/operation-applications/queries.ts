@@ -18,10 +18,10 @@ export const readApplications = (query: ApplicationQuery) =>
     responseSchema: applicationListSchema,
     returnTo: applicationListHref(query),
   });
-export const readApplication = (id: string) =>
+export const readApplication = (id: string, returnTo = applicationHref(id)) =>
   readAdminApi({
     operationId: "OPA-02",
     pathParameters: { id },
     responseSchema: applicationResponseSchema(id),
-    returnTo: applicationHref(id),
+    returnTo,
   });

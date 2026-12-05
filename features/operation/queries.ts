@@ -50,7 +50,11 @@ export const readCandidates = (id: string) =>
     responseSchema: candidatesSchema,
     returnTo: roomHref(id),
   });
-export const readSchedule = (id: string, query: ScheduleQuery) =>
+export const readSchedule = (
+  id: string,
+  query: ScheduleQuery,
+  returnTo = queryHref(roomHref(id), query),
+) =>
   readAdminApi({
     operationId: "OPR-06",
     pathParameters: { id },
@@ -58,5 +62,5 @@ export const readSchedule = (id: string, query: ScheduleQuery) =>
     responseSchema: scheduleSchema.refine(
       (v) => v.operatingRoom?.id.toLowerCase() === id.toLowerCase(),
     ),
-    returnTo: queryHref(roomHref(id), query),
+    returnTo,
   });

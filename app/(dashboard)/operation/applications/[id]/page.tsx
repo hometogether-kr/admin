@@ -10,6 +10,10 @@ import {
 } from "@/features/operation-applications/models";
 import { readApplication } from "@/features/operation-applications/queries";
 import { ApplicationEditor } from "@/features/operation-applications/editor";
+import {
+  confirmationHref,
+  contractHref,
+} from "@/features/operation-contracts/models";
 export default async function ApplicationDetailPage({
   params,
 }: {
@@ -29,6 +33,22 @@ export default async function ApplicationDetailPage({
     <div className="grid gap-6">
       <PageHeader
         title={`${application.applicantName}의 입주신청`}
+        actions={
+          application.contract ? (
+            <Link
+              className={linkClass}
+              href={contractHref(application.contract.id)}
+            >
+              확정된 계약 확인
+            </Link>
+          ) : application.processingStatus === "received" &&
+            application.linkStatus === "linked" &&
+            application.customer?.type === "guest" ? (
+            <Link className={linkClass} href={confirmationHref(application.id)}>
+              방 선택·계약 확정
+            </Link>
+          ) : undefined
+        }
         eyebrow={
           <Link className={linkClass} href={APPLICATION_PATH}>
             입주신청 목록
