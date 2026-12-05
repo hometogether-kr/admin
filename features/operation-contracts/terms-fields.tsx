@@ -35,11 +35,13 @@ export function TermsFields({
   draft,
   onChange,
   disabled,
+  minStartDate,
 }: {
   readonly room: OperatingRoom;
   readonly draft: TermsDraft;
   readonly onChange: (draft: TermsDraft) => void;
   readonly disabled: boolean;
+  readonly minStartDate?: string;
 }) {
   return (
     <div className="grid gap-4">
@@ -49,6 +51,7 @@ export function TermsFields({
           label="입주일"
           type="date"
           name="startDate"
+          min={minStartDate}
           value={draft.startDate}
           onChange={(e) => onChange({ ...draft, startDate: e.target.value })}
           required

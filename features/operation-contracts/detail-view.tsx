@@ -17,6 +17,7 @@ import {
   contractNewHref,
 } from "@/features/operation-contracts/models";
 import type { OfflineContractDetail } from "@/lib/api/operation-schemas";
+import { successorHref } from "./successor-models";
 export function ContractDetails({
   contract: c,
 }: {
@@ -28,9 +29,21 @@ export function ContractDetails({
         title="오프라인 계약 상세"
         description="계약 결과와 확보 일정·거주·변경 이력을 확인합니다."
         actions={
-          <Link className={linkClass} href={contractNewHref()}>
-            새 계약 등록
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link className={linkClass} href={contractNewHref()}>
+              새 계약 등록
+            </Link>
+            {c.state !== "cancelled" && c.guest && c.operatingRoom && (
+              <>
+                <Link className={linkClass} href={successorHref(c.id, "renew")}>
+                  같은 방 재계약
+                </Link>
+                <Link className={linkClass} href={successorHref(c.id, "move")}>
+                  다른 방으로 이동
+                </Link>
+              </>
+            )}
+          </div>
         }
       />
       {c.periodReviewHold && (
