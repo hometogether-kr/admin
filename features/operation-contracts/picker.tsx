@@ -14,8 +14,10 @@ export async function ContractPicker({
   kind,
   query,
   href,
+  excludeRoomId,
 }: {
   readonly kind: "guest" | "room";
+  readonly excludeRoomId?: string;
   readonly query: ReturnType<typeof import("./models").parseSelection>;
   readonly href: (q: Selection) => string;
 }) {
@@ -118,7 +120,9 @@ export async function ContractPicker({
                   r.host.name,
                   money(r.monthlyRentKrw),
                   `${r.scheduleHold.active ? "일정 보류" : "별도 일정 보류 없음"}${r.underMaintenance ? " · 관리 필요" : ""}`,
-                  r.scheduleHold.active ? (
+                  r.id === excludeRoomId ? (
+                    <span key="current">이전 계약의 방 · 이동 대상 제외</span>
+                  ) : r.scheduleHold.active ? (
                     <span key="hold">보류 확인 필요</span>
                   ) : (
                     <Link
