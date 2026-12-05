@@ -25,6 +25,10 @@ import {
 } from "@/features/operation/presentation";
 import { Section, DataTable, linkClass } from "@/features/operation/ui";
 import { RoomLinkForm } from "@/features/operation/room-link-form";
+import {
+  contractHref,
+  contractNewHref,
+} from "@/features/operation-contracts/models";
 export default async function RoomDetailPage({
   params,
   searchParams,
@@ -65,6 +69,14 @@ export default async function RoomDetailPage({
     <div className="grid gap-6">
       <PageHeader
         title={room.name}
+        actions={
+          <Link
+            className={linkClass}
+            href={contractNewHref({ roomId: room.id })}
+          >
+            이 방에 계약 등록
+          </Link>
+        }
         eyebrow={
           <Link className={linkClass} href={ROOM_PATH}>
             운영 방 목록
@@ -174,7 +186,17 @@ export default async function RoomDetailPage({
           rows={schedule.entries.map((entry) => ({
             key: `${entry.source}:${entry.id}`,
             cells: [
-              entry.source === "online" ? "온라인" : "오프라인",
+              entry.source === "online" ? (
+                "온라인"
+              ) : (
+                <Link
+                  key="contract"
+                  className={linkClass}
+                  href={contractHref(entry.id)}
+                >
+                  오프라인 계약
+                </Link>
+              ),
               entry.guest.name ?? "미확인",
               `${entry.startDate} ~ ${entry.plannedEndDate}${entry.actualEndDate ? ` (실제 퇴실 ${entry.actualEndDate})` : ""}`,
               entry.holdEndDate,

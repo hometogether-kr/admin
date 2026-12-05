@@ -22,6 +22,10 @@ import {
 } from "@/features/operation/presentation";
 import { Section, DataTable, linkClass } from "@/features/operation/ui";
 import { applicationHref } from "@/features/operation-applications/models";
+import {
+  contractHref,
+  contractNewHref,
+} from "@/features/operation-contracts/models";
 export default async function CustomerDetailPage({
   params,
 }: {
@@ -54,7 +58,14 @@ export default async function CustomerDetailPage({
             >
               이 호스트의 방 등록
             </Link>
-          ) : undefined
+          ) : (
+            <Link
+              className={linkClass}
+              href={contractNewHref({ guestId: customer.id })}
+            >
+              이 게스트 계약 등록
+            </Link>
+          )
         }
       />
       <DefinitionList
@@ -129,7 +140,13 @@ export default async function CustomerDetailPage({
                 {c.operatingRoom.name}
               </Link>,
               c.guest.name ?? "미확인",
-              `${c.startDate} ~ ${c.plannedEndDate}`,
+              <Link
+                key="contract"
+                className={linkClass}
+                href={contractHref(c.id)}
+              >
+                {c.startDate} ~ {c.plannedEndDate}
+              </Link>,
               `${label(c.state, contractStates)} · ${label(c.lifecycle, lifecycleLabels)}`,
               money(c.monthlyRentKrw),
             ],

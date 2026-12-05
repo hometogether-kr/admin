@@ -78,6 +78,9 @@ export function OperationNavigation() {
       <Link className={linkClass} href="/operation/applications">
         입주신청
       </Link>
+      <Link className={linkClass} href="/operation/contracts/new">
+        계약 등록
+      </Link>
       <Link className={linkClass} href="/operation/rooms">
         운영 방·일정
       </Link>
