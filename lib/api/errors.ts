@@ -109,6 +109,8 @@ export function adminApiFailureResult(error: AdminApiError): AdminActionError {
     const messages: Readonly<Record<string, string>> = {
       IDEMPOTENCY_KEY_REUSED: "다른 입력으로 이미 처리된 등록 요청입니다. 기존 계약과 방 일정을 확인한 뒤 새 등록을 시작해 주세요.",
       CUSTOMER_TYPE_MISMATCH: "게스트 고객으로만 계약을 등록할 수 있습니다. 고객 유형을 확인해 주세요.",
+      PREVIOUS_CONTRACT_INVALID: "같은 게스트의 취소되지 않은 이전 계약이어야 합니다. 재계약은 같은 방·호스트인지 확인해 주세요.",
+      PREVIOUS_CONTRACT_PERIOD_OVERLAP: "새 입주일은 이전 계약의 확보 종료일 다음 날 이후여야 합니다. 이전·후속 계약 기간을 확인해 주세요.",
       STUDENT_APPLICATION_NOT_LINKED: "입주신청을 게스트 고객에게 연결한 뒤 계약을 확정해 주세요.",
       STUDENT_APPLICATION_STATE_INVALID: "접수 상태의 신청만 계약으로 확정할 수 있습니다. 현재 신청 상태를 확인해 주세요.",
       STUDENT_APPLICATION_CONFIRMATION_MISMATCH: "이미 다른 입력으로 확정된 신청입니다. 기존 계약을 확인해 주세요.",
