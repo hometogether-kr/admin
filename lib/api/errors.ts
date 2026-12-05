@@ -93,6 +93,20 @@ export async function adminApiStatusError(response: Response, operationId: Admin
 
 export function adminApiFailureResult(error: AdminApiError): AdminActionError {
   // Upstream bodies and internal causes stay server-side; clients receive stable Korean copy.
+  if (["OCT-02", "OPA-06"].includes(error.operationId) && error.kind === "http" && (error.status === 400 || error.status === 409)) {
+    const messages: Readonly<Record<string, string>> = {
+      IDEMPOTENCY_KEY_REUSED: "다른 입력으로 이미 처리된 등록 요청입니다. 기존 계약과 방 일정을 확인한 뒤 새 등록을 시작해 주세요.",
+      CUSTOMER_TYPE_MISMATCH: "게스트 고객으로만 계약을 등록할 수 있습니다. 고객 유형을 확인해 주세요.",
+      STUDENT_APPLICATION_NOT_LINKED: "입주신청을 게스트 고객에게 연결한 뒤 계약을 확정해 주세요.",
+      STUDENT_APPLICATION_STATE_INVALID: "접수 상태의 신청만 계약으로 확정할 수 있습니다. 현재 신청 상태를 확인해 주세요.",
+      STUDENT_APPLICATION_CONFIRMATION_MISMATCH: "이미 다른 입력으로 확정된 신청입니다. 기존 계약을 확인해 주세요.",
+      STUDENT_APPLICATION_CONFIRMATION_UNVERIFIED: "최초 확정 입력을 검증할 수 없습니다. 기존 계약을 확인해 주세요.",
+      ACCEPTED_PERIOD_OVERLAP: "기존 온라인·오프라인 계약의 확보 기간과 겹칩니다. 방 일정에서 기간을 확인해 주세요.",
+      ROOM_SCHEDULE_UNVERIFIED: "방 일정이 확인 중이거나 보류 상태입니다. 보류된 계약을 확인한 뒤 등록해 주세요.",
+      LEGACY_CONTRACT_PERIOD_UNVERIFIED: "기존 계약 기간을 확인할 수 없습니다. 방 일정을 검토한 뒤 등록해 주세요.",
+    };
+    if (error.code && Object.hasOwn(messages, error.code)) return adminActionFailure(messages[error.code]);
+  }
   if (["OPC-03", "OPR-04", "OPR-05"].includes(error.operationId) && error.kind === "http" && (error.status === 400 || error.status === 409)) {
     const messages: Readonly<Record<string, string>> = {
       IDEMPOTENCY_KEY_REUSED: "이 등록 요청은 다른 내용으로 이미 처리됐습니다. 목록에서 등록 결과를 확인한 뒤 새 등록을 시작해 주세요.",
