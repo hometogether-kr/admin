@@ -21,6 +21,7 @@ import {
   money,
 } from "@/features/operation/presentation";
 import { Section, DataTable, linkClass } from "@/features/operation/ui";
+import { applicationHref } from "@/features/operation-applications/models";
 export default async function CustomerDetailPage({
   params,
 }: {
@@ -167,7 +168,13 @@ export default async function CustomerDetailPage({
             rows={customer.applications.map((a) => ({
               key: a.id,
               cells: [
-                dateTime(a.submittedAt),
+                <Link
+                  key="application"
+                  className={linkClass}
+                  href={applicationHref(a.id)}
+                >
+                  {dateTime(a.submittedAt)}
+                </Link>,
                 label(a.processingStatus, contractStates),
                 a.closedReason ?? "없음",
               ],
