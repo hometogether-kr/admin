@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -6,9 +7,11 @@ import { Alert } from "@/components/ui/alert";
 import { DefinitionList } from "@/components/ui/definition-list";
 import { TableShell } from "@/components/ui/table-shell";
 import { formatDateTime, formatKrw } from "@/features/payments/format";
+import { allocateSettlementDeposit } from "@/features/settlements/actions";
+import { AllocationForm } from "@/features/settlements/allocation-form";
 import { getSettlementRounds, getSettlementTransaction } from "@/features/settlements/data";
 import {
-  pageNumber, roundStatus, SETTLEMENTS,
+  allocationLimit, pageNumber, roundStatus, SETTLEMENTS,
   settlementDetailHref, settlementId, transactionLabels,
 } from "@/features/settlements/models";
 import {
@@ -50,6 +53,13 @@ export default async function SettlementDetailPage({ params, searchParams }: {
   } catch (error) {
     if (!(error instanceof AdminApiError)) throw error;
   }
+  const options = (rounds?.items ?? []).flatMap((round) => {
+    const limit = allocationLimit(transaction, round);
+    return limit > 0 ? [{ id: round.roundId, version: round.version, limit }] : [];
+  });
+  const allocate = allocateSettlementDeposit.bind(
+    null, transactionId, transaction.version, randomUUID(), options,
+  );
 
   return (
     <div className="grid gap-7">
@@ -93,6 +103,12 @@ export default async function SettlementDetailPage({ params, searchParams }: {
             empty="이 페이지에 계약 회차가 없습니다."
           />
           <SettlementPages meta={rounds.meta} href={(next) => settlementDetailHref(transactionId, { roundPage: next, auditPage })} />
+          <AllocationForm
+            key={`${transactionId}:${roundPage}`}
+            transaction={transaction}
+            rounds={rounds.items}
+            allocateAction={allocate}
+          />
         </> : <Alert variant="error">계약 회차를 불러오지 못했습니다. 다시 조회해 주세요.</Alert>}
       </section>
       <section className="grid gap-4" aria-labelledby="settlement-audit-heading">
