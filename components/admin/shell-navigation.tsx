@@ -35,6 +35,7 @@ const SHELL_MENU_ICONS = {
   reservations: CalendarDotsIcon,
   contracts: FileTextIcon,
   payments: CreditCardIcon,
+  settlements: CreditCardIcon,
   reports: FlagIcon,
   supports: ChatsCircleIcon,
   hostConsultations: PhoneCallIcon,

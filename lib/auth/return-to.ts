@@ -18,6 +18,7 @@ const LIST_ROUTE_RULES: readonly ListRouteRule[] = [
   { path: "/reservations", queryKeys: ["status"] },
   { path: "/contracts", queryKeys: [] },
   { path: "/payments", queryKeys: [] },
+  { path: "/settlements", queryKeys: ["page"] },
   { path: "/reports", queryKeys: ["page", "limit", "status", "targetType"] },
   {
     path: "/supports",
@@ -33,6 +34,7 @@ const LIST_ROUTE_RULES: readonly ListRouteRule[] = [
 ] as const;
 
 const DETAIL_PATH_PATTERN = /^\/(?:users|rooms|reservations|contracts|payments|reports|supports|host-consultations(?:\/room-intakes)?|notification-logs)\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
+const SETTLEMENT_DETAIL_PATTERN = /^\/settlements\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const RAW_UNSAFE_PATTERN = /[\u0000-\u001f\u007f-\u009f\\#@]/u;
 const ENCODED_UNSAFE_PATTERN = /%(?:25)*(?:2f|5c|0[0-9a-f]|1[0-9a-f]|[789][0-9a-f]|23|40)/iu;
 const MALFORMED_PERCENT_PATTERN = /%(?![0-9a-f]{2})/iu;
@@ -70,7 +72,9 @@ export function normalizeReturnTo(input: unknown): string {
     return queryStart === -1 ? pathname : "/";
   }
 
-  const routeRule = LIST_ROUTE_RULES.find((rule) => rule.path === pathname);
+  const routeRule = SETTLEMENT_DETAIL_PATTERN.test(pathname)
+    ? { queryKeys: ["roundPage", "auditPage"] }
+    : LIST_ROUTE_RULES.find((rule) => rule.path === pathname);
   if (routeRule === undefined) {
     return "/";
   }
