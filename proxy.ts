@@ -31,6 +31,7 @@ export const config = {
     "/reservations/:path*",
     "/contracts/:path*",
     "/payments/:path*",
+    "/settlements/:path*",
     "/reports/:path*",
     "/supports/:path*",
     "/host-consultations/:path*",

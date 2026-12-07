@@ -93,6 +93,18 @@ export async function adminApiStatusError(response: Response, operationId: Admin
 
 export function adminApiFailureResult(error: AdminApiError): AdminActionError {
   // Upstream bodies and internal causes stay server-side; clients receive stable Korean copy.
+  if (error.operationId === "SET-04" && error.kind === "http" && error.status === 409) {
+    const messages: Readonly<Record<string, string>> = {
+      SETTLEMENT_VERSION_CONFLICT: "거래나 회차 정보가 변경됐습니다. 갱신된 잔액과 상태를 확인한 뒤 다시 반영해 주세요.",
+      ALLOCATION_AMOUNT_EXCEEDED: "배분 금액이 미배분 잔액 또는 회차 잔액을 넘습니다. 최신 잔액을 확인해 주세요.",
+      INITIAL_PAYMENT_CUTOFF: "최초 납부 마감이 지나 입금을 운영 검토로 기록했습니다. 처리 이력을 확인해 주세요.",
+      CONTRACT_CANCELLED_REVIEW_REQUIRED: "취소된 계약의 입금입니다. 처리 이력을 확인해 주세요.",
+      IDEMPOTENCY_KEY_REUSED: "이 요청 키는 이미 사용됐습니다. 처리 이력을 새로 확인해 주세요.",
+      PRICING_PENDING: "회차 납부액이 아직 확정되지 않았습니다.",
+      CONTRACT_LEDGER_MISMATCH: "기존 계약 청구와 대조 내역이 일치하지 않습니다. 운영 확인이 필요합니다.",
+    };
+    if (error.code && Object.hasOwn(messages, error.code)) return adminActionFailure(messages[error.code]);
+  }
   if (["OCT-03", "OCT-04", "OCT-05", "OCT-06", "OCT-07"].includes(error.operationId) && error.kind === "http" && (error.status === 400 || error.status === 409)) {
     const messages: Readonly<Record<string, string>> = {
       OFFLINE_CONTRACT_STATE_INVALID: "현재 계약 상태에서는 이 작업을 할 수 없습니다. 상태·입주일·예정 퇴실일과 검토 보류를 확인해 주세요.",

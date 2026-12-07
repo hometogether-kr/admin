@@ -16,6 +16,7 @@ export type AdminOperationDomain =
   | "reservations"
   | "contracts"
   | "payments"
+  | "settlements"
   | "reports"
   | "supports"
   | "hostConsultations"
@@ -96,6 +97,10 @@ export const ADMIN_OPERATIONS = [
   { id: "CON-02", domain: "contracts", method: "GET", path: "/admin/contracts/{id}", roles: ["super"], successStatus: 200, response: "Contract", query: [], body: [], requestSource: "not-applicable", rolesSource: "local-controller" },
   { id: "PAY-01", domain: "payments", method: "GET", path: "/admin/payments", roles: ["payment", "super"], successStatus: 200, response: "Payment[]", query: [], body: [], requestSource: "not-applicable", rolesSource: "local-controller" },
   { id: "PAY-02", domain: "payments", method: "GET", path: "/admin/payments/{id}", roles: ["payment", "super"], successStatus: 200, response: "Payment", query: [], body: [], requestSource: "not-applicable", rolesSource: "local-controller" },
+  { id: "SET-01", domain: "settlements", method: "GET", path: "/admin/settlement-transactions", roles: ADMIN_ROLES, successStatus: 200, response: "SettlementTransactionPageDto", query: ["page", "limit", "contractId"], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "SET-02", domain: "settlements", method: "GET", path: "/admin/settlement-transactions/{transactionId}", roles: ADMIN_ROLES, successStatus: 200, response: "SettlementTransactionDetailDto", query: ["page", "limit"], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "SET-03", domain: "settlements", method: "GET", path: "/admin/settlement-rounds", roles: ADMIN_ROLES, successStatus: 200, response: "SettlementAdminRoundPageDto", query: ["page", "limit", "contractId"], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "SET-04", domain: "settlements", method: "POST", path: "/admin/settlement-transactions/{transactionId}/allocations", roles: ADMIN_ROLES, successStatus: 200, response: "SettlementAllocationDto", query: [], body: ["roundId", "amountKrw", "reason", "expectedTransactionVersion", "expectedRoundVersion"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
   { id: "REP-01", domain: "reports", method: "GET", path: "/admin/reports", roles: ["cs", "super"], successStatus: 200, response: "PaginatedResult<Report>", query: ["page", "limit", "status", "targetType"], body: [], requestSource: "production-swagger", rolesSource: "local-controller" },
   { id: "REP-02", domain: "reports", method: "GET", path: "/admin/reports/{id}", roles: ["cs", "super"], successStatus: 200, response: "Report", query: [], body: [], requestSource: "not-applicable", rolesSource: "local-controller" },
   { id: "REP-03", domain: "reports", method: "POST", path: "/admin/reports/{id}/resolutions", roles: ["cs", "super"], successStatus: 201, response: "Report", query: [], body: ["status", "memo?"], requestSource: "production-swagger", rolesSource: "local-controller" },
@@ -129,4 +134,4 @@ export type OperationMutationOperationId = Exclude<
   { readonly method: "GET" }
 >["id"];
 
-export const IDEMPOTENT_OPERATION_IDS = ["OPC-03", "OPR-04", "OCT-02"] as const satisfies readonly AdminMutationOperationId[];
+export const IDEMPOTENT_OPERATION_IDS = ["OPC-03", "OPR-04", "OCT-02", "SET-04"] as const satisfies readonly AdminMutationOperationId[];
