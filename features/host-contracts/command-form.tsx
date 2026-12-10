@@ -13,6 +13,7 @@ import {
   retryHostContractPdf,
 } from "./actions";
 import type { HostContractDetail, ContractTemplate } from "./schemas";
+import { commandRequestKey } from "./models";
 const actions = {
   conditions: updateHostContract,
   close: closeHostContract,
@@ -29,11 +30,13 @@ export function ContractCommandForm({
 }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
-  const key = useRef<string | null>(null);
+  const key = useRef<{ version: number; key: string } | null>(null);
   const [result, action, pending] = useActionState(
     async (previous: AdminActionResult, data: FormData) => {
-      key.current ??= crypto.randomUUID();
-      data.set("requestKey", key.current);
+      key.current = commandRequestKey(key.current, c.version, () =>
+        crypto.randomUUID(),
+      );
+      data.set("requestKey", key.current.key);
       const next = await actions[kind](previous, data);
       if (next.kind === "success") {
         router.refresh();
@@ -60,6 +63,7 @@ export function ContractCommandForm({
   }));
   return (
     <form
+      key={c.version}
       action={action}
       ref={form}
       aria-label={title}

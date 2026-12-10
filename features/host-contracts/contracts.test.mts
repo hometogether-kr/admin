@@ -120,3 +120,17 @@ test("메뉴·명령 권한과 멱등키, 로그인 복귀 경로를 연결한�
   );
   assert.equal(normalizeReturnTo("/host-contracts/../users"), "/");
 });
+
+test("계약 버전이 바뀌면 이전 멱등키를 재사용하지 않는다", async () => {
+  const { commandRequestKey } = await import("./models");
+  const previous = { version: 1, key: "previous" };
+  assert.equal(commandRequestKey(previous, 1, () => "new").key, "previous");
+  assert.deepEqual(
+    commandRequestKey(previous, 2, () => "new"),
+    { version: 2, key: "new" },
+  );
+  assert.deepEqual(
+    commandRequestKey(null, 2, () => "first"),
+    { version: 2, key: "first" },
+  );
+});

@@ -76,3 +76,13 @@ export const timestamp = (value: string | null) =>
         timeStyle: "short",
       }).format(new Date(value))
     : "—";
+
+export function commandRequestKey(
+  previous: { version: number; key: string } | null,
+  version: number,
+  generate: () => string,
+): { version: number; key: string } {
+  return previous?.version === version
+    ? previous
+    : { version, key: generate() };
+}

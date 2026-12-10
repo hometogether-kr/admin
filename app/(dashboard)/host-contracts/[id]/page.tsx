@@ -126,7 +126,7 @@ export default async function HostContractDetailPage({
         </section>
       ) : null}
       {c.status === "completed" && c.pdfStatus === "needs_attention" ? (
-        <ContractCommandForm key={`pdf-${c.version}`} contract={c} kind="pdf" />
+        <ContractCommandForm key={`pdf-${c.id}`} contract={c} kind="pdf" />
       ) : null}
       {c.status === "in_progress" ? (
         <>
@@ -136,7 +136,7 @@ export default async function HostContractDetailPage({
             </Alert>
           ) : null}
           <ContractCommandForm
-            key={`conditions-${c.version}`}
+            key={`conditions-${c.id}`}
             contract={c}
             templates={templates}
             kind="conditions"
@@ -154,7 +154,7 @@ export default async function HostContractDetailPage({
             </div>
           </section>
           <ContractCommandForm
-            key={`close-${c.version}`}
+            key={`close-${c.id}`}
             contract={c}
             kind="close"
           />
