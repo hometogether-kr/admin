@@ -1,4 +1,5 @@
 import "server-only";
+import { readBoundedPdf } from "@/features/host-contracts/pdf-response";
 
 import ky, { TimeoutError, type Options } from "ky";
 import { z } from "zod";
@@ -151,5 +152,15 @@ export async function executeAdminNoContent(
   const response = await responseFor(request);
   if (response.status !== operation.successStatus) {
     throw await adminApiStatusError(response, request.operationId, request.pathParameters?.id);
+  }
+}
+
+// Binary contracts share the same server-only auth/path boundary as JSON calls.
+export async function executeAdminPdf(request: AdminTransportRequest): Promise<Uint8Array> {
+  if (request.operationId !== 'HCT-07') throw new AdminApiError({kind:'request',operationId:request.operationId});
+  const response=await responseFor(request);
+  if(response.status!==200) throw await adminApiStatusError(response,request.operationId);
+  try {return await readBoundedPdf(response);} catch(cause) {
+    throw new AdminApiError({kind:'schema',operationId:request.operationId,cause:cause instanceof Error?cause:undefined});
   }
 }

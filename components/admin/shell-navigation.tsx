@@ -29,6 +29,7 @@ import {
 } from "@/components/admin/navigation";
 
 const SHELL_MENU_ICONS = {
+  hostContracts: FileTextIcon,
   operation: HouseLineIcon,
   users: UsersIcon,
   rooms: HouseLineIcon,
