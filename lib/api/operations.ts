@@ -19,6 +19,7 @@ export type AdminOperationDomain =
   | "settlements"
   | "reports"
   | "supports"
+  | "hostContracts"
   | "hostConsultations"
   | "guestRegionRequests"
   | "notificationLogs";
@@ -41,6 +42,14 @@ export type AdminOperationContract = {
 };
 
 export const ADMIN_OPERATIONS = [
+  {"id": "HCT-01", "domain": "hostContracts", "method": "GET", "path": "/admin/host-contracts", "roles": ["super"], "successStatus": 200, "response": "HostContractList", "query": ["page", "limit", "status"], "body": [], "requestSource": "local-controller-supplement", "rolesSource": "local-controller"},
+  {"id": "HCT-02", "domain": "hostContracts", "method": "GET", "path": "/admin/host-contracts/{id}", "roles": ["super"], "successStatus": 200, "response": "HostContractDetail", "query": [], "body": [], "requestSource": "local-controller-supplement", "rolesSource": "local-controller"},
+  {"id": "HCT-03", "domain": "hostContracts", "method": "GET", "path": "/admin/host-contracts/templates", "roles": ["super"], "successStatus": 200, "response": "ContractTemplates", "query": [], "body": [], "requestSource": "local-controller-supplement", "rolesSource": "local-controller"},
+  {"id": "HCT-04", "domain": "hostContracts", "method": "POST", "path": "/admin/host-contracts", "roles": ["super"], "successStatus": 201, "response": "HostContractCommand", "query": [], "body": ["registeredPhone", "monthlyRentKrw", "depositKrw", "specialTerms?"], "requestSource": "local-controller-supplement", "rolesSource": "local-controller"},
+  {"id": "HCT-05", "domain": "hostContracts", "method": "PATCH", "path": "/admin/host-contracts/{id}", "roles": ["super"], "successStatus": 200, "response": "HostContractCommand", "query": [], "body": ["expectedVersion", "monthlyRentKrw", "depositKrw", "specialTerms", "templateVersionId"], "requestSource": "local-controller-supplement", "rolesSource": "local-controller"},
+  {"id": "HCT-06", "domain": "hostContracts", "method": "POST", "path": "/admin/host-contracts/{id}/close", "roles": ["super"], "successStatus": 200, "response": "HostContractCommand", "query": [], "body": ["expectedVersion"], "requestSource": "local-controller-supplement", "rolesSource": "local-controller"},
+  {"id": "HCT-07", "domain": "hostContracts", "method": "GET", "path": "/admin/host-contracts/{id}/pdf", "roles": ["super"], "successStatus": 200, "response": "PDF", "query": [], "body": [], "requestSource": "local-controller-supplement", "rolesSource": "local-controller"},
+  {"id": "HCT-08", "domain": "hostContracts", "method": "POST", "path": "/admin/host-contracts/{id}/pdf-retry", "roles": ["super"], "successStatus": 200, "response": "PdfRetry", "query": [], "body": ["expectedVersion"], "requestSource": "local-controller-supplement", "rolesSource": "local-controller"},
   { id: "OPC-01", domain: "operationCustomers", method: "GET", path: "/admin/operation/customers", roles: ["super"], successStatus: 200, response: "Paginated<OperatingCustomer>", query: ["page", "limit", "type", "name", "phone"], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
   { id: "OPC-02", domain: "operationCustomers", method: "GET", path: "/admin/operation/customers/{id}", roles: ["super"], successStatus: 200, response: "OperatingCustomerDetail", query: [], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
   { id: "OPC-03", domain: "operationCustomers", method: "POST", path: "/admin/operation/customers", roles: ["super"], successStatus: 201, response: "{customer,duplicateCandidates}", query: [], body: ["type", "name", "phone", "gender?", "address?"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
@@ -134,4 +143,4 @@ export type OperationMutationOperationId = Exclude<
   { readonly method: "GET" }
 >["id"];
 
-export const IDEMPOTENT_OPERATION_IDS = ["OPC-03", "OPR-04", "OCT-02", "SET-04"] as const satisfies readonly AdminMutationOperationId[];
+export const IDEMPOTENT_OPERATION_IDS = ["OPC-03", "OPR-04", "OCT-02", "SET-04", "HCT-04", "HCT-05", "HCT-06", "HCT-08"] as const satisfies readonly AdminMutationOperationId[];

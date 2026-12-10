@@ -25,6 +25,7 @@ export function proxy(request: NextRequest): NextResponse {
 
 export const config = {
   matcher: [
+    "/host-contracts/:path*",
     "/operation/:path*",
     "/users/:path*",
     "/rooms/:path*",
