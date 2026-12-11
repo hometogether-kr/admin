@@ -86,3 +86,21 @@ export function commandRequestKey(
     ? previous
     : { version, key: generate() };
 }
+
+const contractDateSchema = z.union([
+  z.iso.date(),
+  z.iso.datetime({ offset: true }),
+]);
+function contractDate(value: string | null): string {
+  const parsed = contractDateSchema.safeParse(value);
+  // Contract dates are calendar dates, not instants to convert to another timezone.
+  return parsed.success ? parsed.data.slice(0, 10) : "—";
+}
+
+export function contractPeriod(
+  startDate: string | null,
+  endDate: string | null,
+): string {
+  if (startDate === null && endDate === null) return "최초 계약서 생성 시 확정";
+  return `${contractDate(startDate)} ~ ${contractDate(endDate)}`;
+}

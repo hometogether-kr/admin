@@ -10,7 +10,12 @@ import {
   getHostContract,
   listContractTemplates,
 } from "@/features/host-contracts/queries";
-import { stageLabel, timestamp, won } from "@/features/host-contracts/models";
+import {
+  contractPeriod,
+  stageLabel,
+  timestamp,
+  won,
+} from "@/features/host-contracts/models";
 import { ContractRefreshButton } from "@/features/host-contracts/refresh-button";
 import { AdminApiError } from "@/lib/api/errors";
 export default async function HostContractDetailPage({
@@ -32,12 +37,7 @@ export default async function HostContractDetailPage({
     ["주택", c.address ?? "정보 입력 전"],
     ["월세", won(c.monthlyRentKrw)],
     ["보증금", won(c.depositKrw)],
-    [
-      "계약 기간",
-      c.contractStartDate
-        ? `${c.contractStartDate} ~ ${c.contractEndDate}`
-        : "최초 계약서 생성 시 확정",
-    ],
+    ["계약 기간", contractPeriod(c.contractStartDate, c.contractEndDate)],
     ["실제 체결 시각 (한국 시간)", timestamp(c.completedAt)],
     ["생성 시각 (한국 시간)", timestamp(c.createdAt)],
     [
