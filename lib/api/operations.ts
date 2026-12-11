@@ -30,7 +30,7 @@ export type AdminOperationContract = {
   readonly method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   readonly path: `/admin/${string}`;
   readonly roles: readonly AdminRole[];
-  readonly successStatus: 200 | 201 | 204;
+  readonly successStatus: 200 | 201 | 202 | 204;
   readonly response: string;
   readonly query: readonly string[];
   readonly body: readonly string[];
@@ -42,6 +42,9 @@ export type AdminOperationContract = {
 };
 
 export const ADMIN_OPERATIONS = [
+  { id: "HCT-09", domain: "hostContracts", method: "GET", path: "/admin/host-contracts/{id}/notification-status", roles: ["super"], successStatus: 200, response: "DeliveryStatus", query: [], body: [], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+  { id: "HCT-10", domain: "hostContracts", method: "POST", path: "/admin/host-contracts/{id}/notification-invitations", roles: ["super"], successStatus: 202, response: "Invitation", query: [], body: ["expectedVersion"], requestSource: "local-controller-supplement", rolesSource: "local-controller" },
+
   {"id": "HCT-01", "domain": "hostContracts", "method": "GET", "path": "/admin/host-contracts", "roles": ["super"], "successStatus": 200, "response": "HostContractList", "query": ["page", "limit", "status"], "body": [], "requestSource": "local-controller-supplement", "rolesSource": "local-controller"},
   {"id": "HCT-02", "domain": "hostContracts", "method": "GET", "path": "/admin/host-contracts/{id}", "roles": ["super"], "successStatus": 200, "response": "HostContractDetail", "query": [], "body": [], "requestSource": "local-controller-supplement", "rolesSource": "local-controller"},
   {"id": "HCT-03", "domain": "hostContracts", "method": "GET", "path": "/admin/host-contracts/templates", "roles": ["super"], "successStatus": 200, "response": "ContractTemplates", "query": [], "body": [], "requestSource": "local-controller-supplement", "rolesSource": "local-controller"},
@@ -143,4 +146,4 @@ export type OperationMutationOperationId = Exclude<
   { readonly method: "GET" }
 >["id"];
 
-export const IDEMPOTENT_OPERATION_IDS = ["OPC-03", "OPR-04", "OCT-02", "SET-04", "HCT-04", "HCT-05", "HCT-06", "HCT-08"] as const satisfies readonly AdminMutationOperationId[];
+export const IDEMPOTENT_OPERATION_IDS = ["OPC-03", "OPR-04", "OCT-02", "SET-04", "HCT-04", "HCT-05", "HCT-06", "HCT-08", "HCT-10"] as const satisfies readonly AdminMutationOperationId[];

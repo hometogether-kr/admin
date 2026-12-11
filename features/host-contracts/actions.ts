@@ -11,7 +11,11 @@ import {
   conditionsInputSchema,
   createInputSchema,
 } from "./models";
-import { commandResponseSchema, retryResponseSchema } from "./schemas";
+import {
+  commandResponseSchema,
+  retryResponseSchema,
+  noticeResponseSchema,
+} from "./schemas";
 export async function createHostContract(
   requestKey: string,
   _previous: AdminDataActionResult<{ id: string }>,
@@ -101,6 +105,30 @@ export async function retryHostContractPdf(
       revalidateOnConflict: true,
       successMessage:
         "PDF 재처리를 요청했습니다. 새로고침하여 상태를 확인해 주세요.",
+    });
+  });
+}
+
+export async function queueHostContractNotice(
+  _previous: AdminActionResult,
+  data: FormData,
+): Promise<AdminActionResult> {
+  return runAdminMutationAction("HCT-10", async ({ mutate }) => {
+    const parsed = commandInputSchema.safeParse(Object.fromEntries(data));
+    if (!parsed.success)
+      return adminActionFailure(
+        "계약 정보를 새로고침한 뒤 다시 시도해 주세요.",
+      );
+    const { id, expectedVersion, requestKey } = parsed.data;
+    return mutate({
+      pathParameters: { id },
+      body: { expectedVersion },
+      idempotencyKey: requestKey,
+      responseSchema: noticeResponseSchema,
+      revalidatePaths: ["/host-contracts", `/host-contracts/${id}`],
+      revalidateOnConflict: true,
+      successMessage:
+        "알림톡 발송 대기에 등록했습니다. 실제 전달 결과는 발송 상태에서 확인해 주세요.",
     });
   });
 }

@@ -11,6 +11,7 @@ import {
   updateHostContract,
   closeHostContract,
   retryHostContractPdf,
+  queueHostContractNotice,
 } from "./actions";
 import type { HostContractDetail, ContractTemplate } from "./schemas";
 import { commandRequestKey } from "./models";
@@ -18,15 +19,20 @@ const actions = {
   conditions: updateHostContract,
   close: closeHostContract,
   pdf: retryHostContractPdf,
+  notice: queueHostContractNotice,
 };
 export function ContractCommandForm({
   contract: c,
   templates = [],
   kind,
+  noticeLabel,
+  noticeDisabled = false,
 }: {
   contract: HostContractDetail;
   templates?: ContractTemplate[];
   kind: keyof typeof actions;
+  noticeLabel?: string;
+  noticeDisabled?: boolean;
 }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
@@ -47,16 +53,24 @@ export function ContractCommandForm({
     { kind: "idle" },
   );
   const conditions = kind === "conditions";
-  const title = conditions
-    ? "회사 조건 설정"
-    : kind === "close"
-      ? "계약 진행 종료"
-      : "PDF 재처리";
-  const description = conditions
-    ? "변경하면 이전 계약서와 진행 중인 서명 인증이 무효화됩니다. 최초 생성된 계약 기간은 유지됩니다."
-    : kind === "close"
-      ? "이 계약의 진행을 종료하고 기존 접근 링크와 인증을 폐기합니다."
-      : "완료된 계약의 PDF 생성 작업을 다시 요청합니다. 이미 보관된 PDF는 덮어쓰지 않습니다.";
+  const title =
+    kind === "notice"
+      ? (noticeLabel ?? "알림톡 발송")
+      : conditions
+        ? "회사 조건 설정"
+        : kind === "close"
+          ? "계약 진행 종료"
+          : "PDF 재처리";
+  const description =
+    kind === "notice"
+      ? c.status === "completed"
+        ? "홈투게더 채널로 PDF 사본 안내를 발송합니다. 이전 사본 안내 링크만 폐기되며 기존 계약 화면 접속은 유지됩니다. 발송 결과가 불명확하면 수신 여부를 먼저 확인해 주세요."
+        : "등록된 집주인 휴대폰 번호로 홈투게더 채널 알림톡을 발송합니다. 새 링크를 발급하면 이전 링크는 사용할 수 없습니다. 발송 결과가 불명확한 경우 수신 여부를 먼저 확인해 주세요."
+      : conditions
+        ? "변경하면 이전 계약서와 진행 중인 서명 인증이 무효화됩니다. 최초 생성된 계약 기간은 유지됩니다."
+        : kind === "close"
+          ? "이 계약의 진행을 종료하고 기존 접근 링크와 인증을 폐기합니다."
+          : "완료된 계약의 PDF 생성 작업을 다시 요청합니다. 이미 보관된 PDF는 덮어쓰지 않습니다.";
   const options = templates.map((t) => ({
     value: t.id,
     label: `버전 ${t.version} · ${t.sourceReference}`,
@@ -142,8 +156,12 @@ export function ContractCommandForm({
           description={description}
           triggerLabel={title}
           confirmLabel={pending ? "처리 중" : title}
-          disabled={pending || (conditions && options.length === 0)}
-          confirmDisabled={pending || (conditions && options.length === 0)}
+          disabled={
+            pending || noticeDisabled || (conditions && options.length === 0)
+          }
+          confirmDisabled={
+            pending || noticeDisabled || (conditions && options.length === 0)
+          }
           triggerVariant={kind === "close" ? "destructive" : "primary"}
           onConfirm={() => form.current?.requestSubmit()}
         />

@@ -93,6 +93,12 @@ export async function adminApiStatusError(response: Response, operationId: Admin
 
 export function adminApiFailureResult(error: AdminApiError): AdminActionError {
   // Upstream bodies and internal causes stay server-side; clients receive stable Korean copy.
+  if(error.operationId === "HCT-10" && error.kind === "http") {
+    if(error.status === 503 && error.code === "NOTIFICATIONS_NOT_READY") return adminActionFailure("알림톡 발송 설정과 승인된 템플릿이 아직 준비되지 않았습니다.");
+    if(error.status === 409 && error.code === "NOTIFICATION_IN_PROGRESS") return adminActionFailure("이미 발송 처리 중입니다. 새로고침하여 전달 결과를 먼저 확인해 주세요.");
+    if(error.status === 409 && error.code === "TEMPLATE_NOT_READY") return adminActionFailure("활성 계약서 템플릿을 지정한 뒤 발송해 주세요.");
+  }
+
   if (error.operationId === "SET-04" && error.kind === "http" && error.status === 409) {
     const messages: Readonly<Record<string, string>> = {
       SETTLEMENT_VERSION_CONFLICT: "거래나 회차 정보가 변경됐습니다. 갱신된 잔액과 상태를 확인한 뒤 다시 반영해 주세요.",
