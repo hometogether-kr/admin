@@ -62,3 +62,42 @@ export const retryResponseSchema = z.object({
   version: int.min(1),
   pdfStatus: z.string(),
 });
+
+export const noticeResponseSchema = z.object({
+  jobId: z.uuid(),
+  invitationId: z.uuid(),
+  expiresAt: z.iso.datetime(),
+});
+export const deliveryStatusSchema = z.object({
+  ready: z.boolean(),
+  missingSettings: z.array(z.string()),
+  latest: z
+    .object({
+      jobId: z.uuid(),
+      purpose: z.enum(["start", "reissue", "pdf"]),
+      state: z.enum([
+        "queued",
+        "sending",
+        "accepted",
+        "delivered",
+        "failed",
+        "unknown",
+        "needs_attention",
+        "cancelled",
+      ]),
+      jobStatus: z.enum([
+        "queued",
+        "running",
+        "retry",
+        "succeeded",
+        "needs_attention",
+        "cancelled",
+      ]),
+      attempts: z.number().int().nonnegative(),
+      createdAt: z.iso.datetime(),
+      expiresAt: z.iso.datetime(),
+      errorCode: z.string().nullable(),
+    })
+    .nullable(),
+});
+export type DeliveryStatus = z.infer<typeof deliveryStatusSchema>;

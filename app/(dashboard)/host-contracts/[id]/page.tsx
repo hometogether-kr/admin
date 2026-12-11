@@ -4,11 +4,12 @@ import { z } from "zod";
 import { PageHeader } from "@/components/admin/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ContractDeliveryPanel } from "@/features/host-contracts/delivery-panel";
 import { ContractCommandForm } from "@/features/host-contracts/command-form";
 import {
   getHostContract,
   listContractTemplates,
+  getContractDeliveryStatus,
 } from "@/features/host-contracts/queries";
 import {
   contractPeriod,
@@ -29,6 +30,7 @@ export default async function HostContractDetailPage({
     if (error instanceof AdminApiError && error.status === 404) notFound();
     throw error;
   });
+  const delivery = await getContractDeliveryStatus(id);
   const templates =
     c.status === "in_progress" ? (await listContractTemplates(id)).items : [];
   const rows = [
@@ -141,18 +143,6 @@ export default async function HostContractDetailPage({
             templates={templates}
             kind="conditions"
           />
-          <section className="grid gap-3 rounded-panel border border-line bg-surface p-5">
-            <h2 className="text-section font-semibold text-ink-strong">
-              계약 링크 발송
-            </h2>
-            <p className="text-body text-ink-subtle">
-              홈투게더_집주인 카카오톡 채널 발송은 업체 연결 후 활성화됩니다.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Button disabled>계약 시작 링크 발송</Button>
-              <Button disabled>링크 재발송</Button>
-            </div>
-          </section>
           <ContractCommandForm
             key={`close-${c.id}`}
             contract={c}
@@ -160,6 +150,7 @@ export default async function HostContractDetailPage({
           />
         </>
       ) : null}
+      <ContractDeliveryPanel contract={c} delivery={delivery} />
       {c.status === "closed" ? (
         <Alert>
           진행이 종료된 계약입니다. 기존 접근 링크와 서명 인증을 사용할 수

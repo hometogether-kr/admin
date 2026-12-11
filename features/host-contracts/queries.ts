@@ -5,6 +5,7 @@ import {
   hostContractListSchema,
   hostContractDetailSchema,
   templatesSchema,
+  deliveryStatusSchema,
 } from "./schemas";
 export const listHostContracts = (query: ListQuery) =>
   readAdminApi({
@@ -24,5 +25,13 @@ export const listContractTemplates = (id: string) =>
   readAdminApi({
     operationId: "HCT-03",
     responseSchema: templatesSchema,
+    returnTo: `/host-contracts/${id}`,
+  });
+
+export const getContractDeliveryStatus = (id: string) =>
+  readAdminApi({
+    operationId: "HCT-09",
+    pathParameters: { id },
+    responseSchema: deliveryStatusSchema,
     returnTo: `/host-contracts/${id}`,
   });

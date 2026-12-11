@@ -17,3 +17,9 @@
 ## 검증과 한계
 Node test는 실제 인증/권한/전송 경계를 사용하고 요청 context·fetch만 격리한다. 익명·다른 역할 PDF 거부, 원 단위 검증, 버전/멱등키 전달, 크기/MIME/magic 제한을 검증한다.
 브라우저는 로컬 가상 API를 대상으로 실제 Next 화면의 목록·상세·조건 저장(변경 없음/금액 변경)·완료 화면을 검증했다. 임시 QA 로그인 route는 제거하고 배포 코드에 포함하지 않는다. 실제 개발 서버 관리자 로그인과 실제 계약/PDF 다운로드는 배포 후 검증이 남는다. 외부 발송·실제 계약 체결은 실행하지 않았다.
+
+## NHN 알림톡 후속 구현
+
+계약 상세에 준비 상태·발송/재발송 확인·최신 발송 상태를 연결했다. `HCT-09` GET notification-status, `HCT-10` POST notification-invitations(202/멱등키/expectedVersion)을 사용한다. 기존 공통 transport에 202 success를 추가하며 SUPER/current upstream 권한을 그대로 적용한다. 설정 미준비·템플릿 미지정·발송 처리 중에는 버튼이 비활성이다. 완료 계약 사본 재발송은 기존 서명자 접속을 유지한다.
+
+API의 NHN delivery migration/controller를 먼저 배포해야 한다. 실제 활성화 설정은 API 저장소 docs/host-contract-nhn-delivery.md에 있으며, senderKey만으로 발송되지 않는다. 실제 인증 키·승인 코드·집주인 화면 경로가 모두 준비될 때까지 비활성으로 배포한다. 이번 브라우저 QA는 로컬 가상 데이터의 미준비·접수 상태와 버튼 차단을 검증했으며 실제 알림톡을 발송하지 않았다.

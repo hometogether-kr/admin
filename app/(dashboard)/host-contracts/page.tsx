@@ -24,9 +24,8 @@ export default async function HostContractsPage({
         description="회사와 집주인 간 온라인 계약을 생성하고, 서명 진행과 체결 PDF를 관리합니다."
         actions={<ContractRefreshButton />}
       />
-      <Alert title="카카오 발송 연결 대기" variant="info">
-        계약 시작·재발송 링크와 PDF 사본 안내는 발송 업체 연결 후 사용할 수
-        있습니다. 현재 자동 발송은 실행되지 않습니다.
+      <Alert title="홈투게더 알림톡 안내" variant="info">
+        계약 상세에서 알림톡 발송 준비 상태와 전달 결과를 확인할 수 있습니다.
       </Alert>
       <form
         action="/host-contracts"
