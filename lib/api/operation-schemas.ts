@@ -9,6 +9,11 @@ const amount = z.number().int().nonnegative().nullable();
 const reference = z.object({ id: uuid, name: z.string() });
 const lifecycle = z.enum(["upcoming", "residing", "ended"]);
 const state = z.enum(["confirmed", "cancelled", "ended", "early_terminated"]);
+export const houseStructureSchema = z.enum([
+  "villa",
+  "detachedHouse",
+  "apartment",
+]);
 // answers/labels are intentionally public dynamic form JSON, unlike crm_raw.
 const answers = z.record(z.string(), z.json());
 
@@ -119,6 +124,10 @@ export const offlineContractDetailSchema = z.object({
   managementFeeKrw: amount,
   exitFeeKrw: amount,
   depositKrw: amount,
+  // 계약 조건 API 배포 전 응답에는 없으므로 미입력으로 읽는다.
+  signedOn: date.nullable().default(null),
+  houseStructure: houseStructureSchema.nullable().default(null),
+  durationMonths: z.number().int().positive().nullable().default(null),
   periodReviewHold: z.boolean(),
   previousContractId: uuid.nullable(),
   application: z
@@ -149,6 +158,7 @@ export const offlineContractDetailSchema = z.object({
   version,
 });
 
+export type HouseStructure = z.output<typeof houseStructureSchema>;
 export type OperatingCustomer = z.output<typeof operatingCustomerSchema>;
 export type OperatingRoom = z.output<typeof operatingRoomSchema>;
 export type StudentApplicationDetail = z.output<
