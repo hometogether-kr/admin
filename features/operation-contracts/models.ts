@@ -6,6 +6,7 @@ import {
   type ApplicationAcceptance,
 } from "@/features/operation-applications/models";
 import type { StudentApplicationDetail } from "@/lib/api/operation-schemas";
+import { CONTRACT_MONTHS_MAX, plannedEndDateFor } from "./contract-period";
 export const CONTRACT_PATH = "/operation/contracts";
 export const CONTRACT_NEW = `${CONTRACT_PATH}/new`;
 export const contractHref = (id: string) =>
@@ -71,12 +72,26 @@ const period = {
   plannedEndDate: z.iso.date(),
   ...amounts,
 };
+export const durationMonthsSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(CONTRACT_MONTHS_MAX);
+export const validPeriod = (v: {
+  startDate: string;
+  plannedEndDate: string;
+  durationMonths?: number;
+}) =>
+  v.durationMonths === undefined
+    ? v.startDate <= v.plannedEndDate
+    : plannedEndDateFor(v.startDate, v.durationMonths) === v.plannedEndDate;
 export const createInputSchema = z
   .strictObject({
     ...period,
     guestId: z.uuid().transform((v) => v.toLowerCase()),
+    durationMonths: durationMonthsSchema.optional(),
   })
-  .refine((v) => v.startDate <= v.plannedEndDate);
+  .refine(validPeriod);
 const version = z
   .string()
   .regex(/^[1-9]\d*$/)
@@ -87,8 +102,9 @@ export const confirmInputSchema = z
     ...period,
     id: z.uuid().transform((v) => v.toLowerCase()),
     expectedVersion: version,
+    durationMonths: durationMonthsSchema.optional(),
   })
-  .refine((v) => v.startDate <= v.plannedEndDate);
+  .refine(validPeriod);
 export function amountBody(
   input: Readonly<Record<string, unknown>>,
 ): Partial<Record<AmountField, number | null>> {

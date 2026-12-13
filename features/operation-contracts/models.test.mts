@@ -54,6 +54,21 @@ test("직접 등록은 날짜와 대상을 검증하고 이전 계약 입력을 
       }).success,
       false,
     );
+  for (const [durationMonths, ok] of [
+    [3, true],
+    [2, false],
+    [0, false],
+    [61, false],
+  ] as const)
+    assert.equal(
+      createInputSchema.safeParse({
+        guestId: ID,
+        operatingRoomId: OTHER_ID,
+        ...dates,
+        durationMonths,
+      }).success,
+      ok,
+    );
   assert.equal(
     createInputSchema.safeParse({
       guestId: ID,

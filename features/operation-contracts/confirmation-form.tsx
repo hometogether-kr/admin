@@ -17,7 +17,8 @@ import {
 } from "@/features/operation-applications/models";
 import { confirmApplication } from "./actions";
 import { confirmationState, contractHref } from "./models";
-import { TermsFields, TermsSummary, emptyTerms } from "./terms-fields";
+import { emptyTerms } from "./terms";
+import { TermsFields, TermsSummary } from "./terms-fields";
 export function ApplicationConfirmation({
   application,
   schedule,

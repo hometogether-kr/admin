@@ -11,7 +11,8 @@ import { linkClass } from "@/features/operation/ui";
 import { money } from "@/features/operation/presentation";
 import { registerContract } from "./actions";
 import { contractHref, CONTRACT_NEW } from "./models";
-import { TermsFields, TermsSummary, emptyTerms } from "./terms-fields";
+import { emptyTerms } from "./terms";
+import { TermsFields, TermsSummary } from "./terms-fields";
 export function ContractRegistration({
   guest,
   schedule,

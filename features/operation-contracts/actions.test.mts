@@ -172,6 +172,33 @@ test("신청 확정은 고객 ID·요청 키 없이 신청 버전과 최초 입�
   assert.ok(invalidated.includes(`/operation/applications/${ID}/confirm`));
   assert.ok(invalidated.includes("/operation"));
 });
+test("개월 수 등록은 계산한 종료일과 개월 수를 함께 전송한다", async (t) => {
+  let req: Request | undefined;
+  t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+    req = (input as Request).clone();
+    return Response.json(contract, { status: 201 });
+  });
+  const { registerContract } = await import("./actions");
+  const result = await registerContract(
+    ID,
+    OTHER_ID,
+    ID,
+    { kind: "idle" },
+    form({
+      periodMode: "months",
+      startDate: "2027-01-31",
+      durationMonths: "1",
+    }),
+  );
+  assert.equal(result.kind, "success");
+  assert.deepEqual(await req!.json(), {
+    operatingRoomId: OTHER_ID,
+    guestId: ID,
+    startDate: "2027-01-31",
+    plannedEndDate: "2027-02-28",
+    durationMonths: 1,
+  });
+});
 test("신청 확정의 409는 최신 상세를 보존하고 재전송 없이 관련 화면을 갱신한다", async (t) => {
   let calls = 0;
   t.mock.method(globalThis, "fetch", async () => {

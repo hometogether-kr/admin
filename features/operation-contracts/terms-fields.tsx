@@ -8,28 +8,9 @@ import {
   type AmountField,
   type AmountMode,
 } from "./models";
-export type TermsDraft = {
-  startDate: string;
-  plannedEndDate: string;
-  modes: Record<AmountField, AmountMode>;
-  amounts: Record<AmountField, string>;
-};
-export const emptyTerms = (): TermsDraft => ({
-  startDate: "",
-  plannedEndDate: "",
-  modes: {
-    monthlyRentKrw: "default",
-    managementFeeKrw: "default",
-    exitFeeKrw: "default",
-    depositKrw: "default",
-  },
-  amounts: {
-    monthlyRentKrw: "",
-    managementFeeKrw: "",
-    exitFeeKrw: "",
-    depositKrw: "",
-  },
-});
+import { CONTRACT_MONTHS_MAX } from "./contract-period";
+import { draftEndDate, type PeriodMode, type TermsDraft } from "./terms";
+
 export function TermsFields({
   room,
   draft,
@@ -43,6 +24,7 @@ export function TermsFields({
   readonly disabled: boolean;
   readonly minStartDate?: string;
 }) {
+  const endDate = draftEndDate(draft);
   return (
     <div className="grid gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -57,19 +39,58 @@ export function TermsFields({
           required
           disabled={disabled}
         />
-        <Input
-          id="contract-end"
-          label="예정 퇴실일 (마지막 거주일 포함)"
-          type="date"
-          name="plannedEndDate"
-          value={draft.plannedEndDate}
+        <Select
+          id="contract-period-mode"
+          label="퇴실일 입력 방식"
+          name="periodMode"
+          value={draft.periodMode}
           onChange={(e) =>
-            onChange({ ...draft, plannedEndDate: e.target.value })
+            onChange({ ...draft, periodMode: e.target.value as PeriodMode })
           }
-          min={draft.startDate || undefined}
-          required
           disabled={disabled}
+          options={[
+            { value: "months", label: "개월 수로 계산" },
+            { value: "date", label: "예정 퇴실일 직접 입력" },
+          ]}
         />
+        {draft.periodMode === "months" ? (
+          <>
+            <Input
+              id="contract-months"
+              label="계약 개월 수"
+              type="number"
+              name="durationMonths"
+              min={1}
+              max={CONTRACT_MONTHS_MAX}
+              step={1}
+              value={draft.durationMonths}
+              onChange={(e) =>
+                onChange({ ...draft, durationMonths: e.target.value })
+              }
+              required
+              disabled={disabled}
+              hint={`1~${CONTRACT_MONTHS_MAX}개월`}
+            />
+            <p className="self-center" aria-live="polite">
+              예정 퇴실일 (마지막 거주일 포함):{" "}
+              {endDate ?? "입주일과 개월 수를 입력해 주세요."}
+            </p>
+          </>
+        ) : (
+          <Input
+            id="contract-end"
+            label="예정 퇴실일 (마지막 거주일 포함)"
+            type="date"
+            name="plannedEndDate"
+            value={draft.plannedEndDate}
+            onChange={(e) =>
+              onChange({ ...draft, plannedEndDate: e.target.value })
+            }
+            min={draft.startDate || undefined}
+            required
+            disabled={disabled}
+          />
+        )}
       </div>
       <p className="text-compact text-ink-subtle">
         금액은 원 단위입니다. 방 기본값은 등록 시점의 값을 적용합니다. 계약
@@ -143,7 +164,11 @@ export function TermsSummary({
     <div className="grid gap-2">
       <p>
         계약 기간: {draft.startDate || "미입력"} ~{" "}
-        {draft.plannedEndDate || "미입력"} (퇴실일 포함)
+        {draftEndDate(draft) ?? "미입력"} (퇴실일 포함
+        {draft.periodMode === "months" && draft.durationMonths
+          ? `, ${draft.durationMonths}개월`
+          : ""}
+        )
       </p>
       {amountFields.map((f) => (
         <p key={f}>

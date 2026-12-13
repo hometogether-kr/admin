@@ -17,7 +17,8 @@ import {
   label,
 } from "@/features/operation/presentation";
 import { contractHref } from "./models";
-import { TermsFields, TermsSummary, emptyTerms } from "./terms-fields";
+import { emptyTerms } from "./terms";
+import { TermsFields, TermsSummary } from "./terms-fields";
 import { registerSuccessor } from "./successor-actions";
 import {
   successorEligibility,

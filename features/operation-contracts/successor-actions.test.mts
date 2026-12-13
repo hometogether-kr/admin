@@ -114,6 +114,8 @@ for (const mode of ["renew", "move"] as const)
         managementFeeKrwMode: "none",
         exitFeeKrwMode: "custom",
         exitFeeKrw: "0",
+        periodMode: "months",
+        durationMonths: "3",
       });
     const result = await registerSuccessor(
       ID,
@@ -133,6 +135,7 @@ for (const mode of ["renew", "move"] as const)
       previousContractId: ID,
       guestId: OTHER_ID,
       operatingRoomId: target,
+      durationMonths: 3,
       ...dates,
       managementFeeKrw: null,
       exitFeeKrw: 0,

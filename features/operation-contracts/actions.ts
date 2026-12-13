@@ -23,12 +23,12 @@ import {
   CONTRACT_NEW,
   confirmationHref,
 } from "./models";
+import { periodBody } from "./terms";
 import { roomHref } from "@/features/operation/query-state";
 
 function periodInput(data: FormData) {
   return {
-    startDate: data.get("startDate"),
-    plannedEndDate: data.get("plannedEndDate"),
+    ...periodBody(data),
     ...amountBody(
       Object.fromEntries(
         amountFields.flatMap((f) => [
@@ -62,7 +62,7 @@ export async function registerContract(
     });
     if (!parsed.success || !z.uuid().safeParse(requestKey).success)
       return adminActionFailure(
-        "게스트·방·계약 기간과 등록 요청을 확인해 주세요. 예정 퇴실일은 입주일보다 빠를 수 없습니다.",
+        "게스트·방·계약 기간과 등록 요청을 확인해 주세요. 개월 수는 1~60이며 예정 퇴실일은 입주일보다 빠를 수 없습니다.",
       );
     const result = await mutateWithData({
       body: parsed.data,
