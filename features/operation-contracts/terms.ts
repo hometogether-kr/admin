@@ -16,6 +16,8 @@ export type TermsDraft = {
   startDate: string;
   durationMonths: string;
   plannedEndDate: string;
+  signedOn: string;
+  houseStructure: HouseStructure | "";
   modes: Record<AmountField, AmountMode>;
   amounts: Record<AmountField, string>;
 };
@@ -29,9 +31,25 @@ export const emptyTerms = (): TermsDraft => ({
   startDate: "",
   durationMonths: "",
   plannedEndDate: "",
+  signedOn: "",
+  houseStructure: "",
   modes: each<AmountMode>("default"),
   amounts: each(""),
 });
+// 확정 월세는 방 기본값으로 대신할 수 없어 값을 채워 보여주고 그대로 전송한다.
+export function confirmationTerms(
+  room: Pick<OperatingRoom, "monthlyRentKrw">,
+): TermsDraft {
+  const draft = emptyTerms();
+  return {
+    ...draft,
+    modes: { ...draft.modes, monthlyRentKrw: "custom" },
+    amounts: {
+      ...draft.amounts,
+      monthlyRentKrw: room.monthlyRentKrw ? String(room.monthlyRentKrw) : "",
+    },
+  };
+}
 const parseMonths = (value: unknown) =>
   typeof value === "string" && /^\d{1,2}$/.test(value) ? Number(value) : NaN;
 export const draftEndDate = (

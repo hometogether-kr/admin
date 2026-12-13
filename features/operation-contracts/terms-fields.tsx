@@ -12,6 +12,7 @@ import { CONTRACT_MONTHS_MAX } from "./contract-period";
 import {
   depositPreview,
   draftEndDate,
+  houseStructureLabels,
   type PeriodMode,
   type TermsDraft,
 } from "./terms";
@@ -35,12 +36,15 @@ export function TermsFields({
   onChange,
   disabled,
   minStartDate,
+  confirmation = false,
 }: {
   readonly room: OperatingRoom;
   readonly draft: TermsDraft;
   readonly onChange: (draft: TermsDraft) => void;
   readonly disabled: boolean;
   readonly minStartDate?: string;
+  // 신청 확정: 개월 수·월세·체결일·건물 구조가 모두 필수다.
+  readonly confirmation?: boolean;
 }) {
   const endDate = draftEndDate(draft);
   return (
@@ -57,20 +61,24 @@ export function TermsFields({
           required
           disabled={disabled}
         />
-        <Select
-          id="contract-period-mode"
-          label="퇴실일 입력 방식"
-          name="periodMode"
-          value={draft.periodMode}
-          onChange={(e) =>
-            onChange({ ...draft, periodMode: e.target.value as PeriodMode })
-          }
-          disabled={disabled}
-          options={[
-            { value: "months", label: "개월 수로 계산" },
-            { value: "date", label: "예정 퇴실일 직접 입력" },
-          ]}
-        />
+        {confirmation ? (
+          <input type="hidden" name="periodMode" value="months" />
+        ) : (
+          <Select
+            id="contract-period-mode"
+            label="퇴실일 입력 방식"
+            name="periodMode"
+            value={draft.periodMode}
+            onChange={(e) =>
+              onChange({ ...draft, periodMode: e.target.value as PeriodMode })
+            }
+            disabled={disabled}
+            options={[
+              { value: "months", label: "개월 수로 계산" },
+              { value: "date", label: "예정 퇴실일 직접 입력" },
+            ]}
+          />
+        )}
         {draft.periodMode === "months" ? (
           <>
             <Input
@@ -110,6 +118,41 @@ export function TermsFields({
           />
         )}
       </div>
+      {confirmation && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Input
+            id="contract-signed-on"
+            label="계약 체결일"
+            type="date"
+            name="signedOn"
+            value={draft.signedOn}
+            onChange={(e) => onChange({ ...draft, signedOn: e.target.value })}
+            required
+            disabled={disabled}
+          />
+          <Select
+            id="contract-house-structure"
+            label="계약서 건물 구조"
+            name="houseStructure"
+            value={draft.houseStructure}
+            onChange={(e) =>
+              onChange({
+                ...draft,
+                houseStructure: e.target.value as TermsDraft["houseStructure"],
+              })
+            }
+            required
+            disabled={disabled}
+            options={[
+              { value: "", label: "선택해 주세요", disabled: true },
+              ...Object.entries(houseStructureLabels).map(([value, label]) => ({
+                value,
+                label,
+              })),
+            ]}
+          />
+        </div>
+      )}
       <p className="text-compact text-ink-subtle">
         금액은 원 단위입니다. 방 기본값은 등록 시점의 값을 적용합니다. 자동
         보증금 방은 이 계약 월세의 2배를 저장합니다. 계약 금액을 고정하려면 직접
@@ -117,33 +160,37 @@ export function TermsFields({
       </p>
       {amountFields.map((field) => (
         <div key={field} className="grid gap-3 sm:grid-cols-2">
-          <Select
-            id={`contract-${field}-mode`}
-            label={`${amountLabels[field]} 적용 방식`}
-            name={`${field}Mode`}
-            value={draft.modes[field]}
-            onChange={(e) =>
-              onChange({
-                ...draft,
-                modes: {
-                  ...draft.modes,
-                  [field]: e.target.value as AmountMode,
+          {confirmation && field === "monthlyRentKrw" ? (
+            <input type="hidden" name={`${field}Mode`} value="custom" />
+          ) : (
+            <Select
+              id={`contract-${field}-mode`}
+              label={`${amountLabels[field]} 적용 방식`}
+              name={`${field}Mode`}
+              value={draft.modes[field]}
+              onChange={(e) =>
+                onChange({
+                  ...draft,
+                  modes: {
+                    ...draft.modes,
+                    [field]: e.target.value as AmountMode,
+                  },
+                })
+              }
+              disabled={disabled}
+              options={[
+                {
+                  value: "default",
+                  label:
+                    field === "depositKrw" && room.depositAuto
+                      ? `자동 보증금 사용 (${depositText(room, draft)})`
+                      : `방 기본값 사용 (${money(room[field])})`,
                 },
-              })
-            }
-            disabled={disabled}
-            options={[
-              {
-                value: "default",
-                label:
-                  field === "depositKrw" && room.depositAuto
-                    ? `자동 보증금 사용 (${depositText(room, draft)})`
-                    : `방 기본값 사용 (${money(room[field])})`,
-              },
-              { value: "custom", label: "계약 금액 직접 입력" },
-              { value: "none", label: "미입력 (null)" },
-            ]}
-          />
+                { value: "custom", label: "계약 금액 직접 입력" },
+                { value: "none", label: "미입력 (null)" },
+              ]}
+            />
+          )}
           {draft.modes[field] === "custom" ? (
             <Input
               id={`contract-${field}`}
@@ -161,7 +208,11 @@ export function TermsFields({
               maxLength={10}
               required
               disabled={disabled}
-              hint="0~1,000,000,000원의 정수"
+              hint={
+                confirmation && field === "monthlyRentKrw"
+                  ? "필수 · 1~100,000,000원의 정수"
+                  : "0~1,000,000,000원의 정수"
+              }
             />
           ) : (
             <p className="self-center">
@@ -178,9 +229,11 @@ export function TermsFields({
 export function TermsSummary({
   room,
   draft,
+  confirmation = false,
 }: {
   readonly room: OperatingRoom;
   readonly draft: TermsDraft;
+  readonly confirmation?: boolean;
 }) {
   return (
     <div className="grid gap-2">
@@ -192,6 +245,14 @@ export function TermsSummary({
           : ""}
         )
       </p>
+      {confirmation && (
+        <p>
+          체결일: {draft.signedOn || "미입력"} · 건물 구조:{" "}
+          {draft.houseStructure
+            ? houseStructureLabels[draft.houseStructure]
+            : "미입력"}
+        </p>
+      )}
       {amountFields.map((f) => (
         <p key={f}>
           {amountLabels[f]}:{" "}

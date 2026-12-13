@@ -17,7 +17,7 @@ import {
 } from "@/features/operation-applications/models";
 import { confirmApplication } from "./actions";
 import { confirmationState, contractHref } from "./models";
-import { emptyTerms } from "./terms";
+import { confirmationTerms } from "./terms";
 import { TermsFields, TermsSummary } from "./terms-fields";
 export function ApplicationConfirmation({
   application,
@@ -32,7 +32,7 @@ export function ApplicationConfirmation({
     INITIAL_ADMIN_ACTION_RESULT,
   );
   const [baseline] = useState(application);
-  const [draft, setDraft] = useState(emptyTerms);
+  const [draft, setDraft] = useState(() => confirmationTerms(room));
   const [acceptance, setAcceptance] = useState<ApplicationAcceptance>(null);
   const { current, needsAcknowledgment, canConfirm } = confirmationState(
     application,
@@ -115,7 +115,7 @@ export function ApplicationConfirmation({
               ? `${current.customer.name} (${current.customer.id})`
               : "없음"}
           </p>
-          <TermsSummary room={room} draft={draft} />
+          <TermsSummary room={room} draft={draft} confirmation />
           <Button
             disabled={pending}
             onClick={() => setAcceptance({ result, version: current.version })}
@@ -142,6 +142,7 @@ export function ApplicationConfirmation({
         draft={draft}
         onChange={setDraft}
         disabled={pending || !canConfirm}
+        confirmation
       />
       <ConfirmDialog
         id="application-contract-confirm"
@@ -152,7 +153,7 @@ export function ApplicationConfirmation({
         onConfirm={submit}
         disabled={disabled}
       >
-        <TermsSummary room={room} draft={draft} />
+        <TermsSummary room={room} draft={draft} confirmation />
       </ConfirmDialog>
     </form>
   );

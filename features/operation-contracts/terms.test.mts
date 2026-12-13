@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { operatingRoomSchema } from "@/lib/api/operation-schemas";
 import { room as fixture } from "../operation-api/test-fixtures";
-import { depositPreview, draftEndDate, emptyTerms, periodBody } from "./terms";
+import {
+  confirmationTerms,
+  depositPreview,
+  draftEndDate,
+  emptyTerms,
+  periodBody,
+} from "./terms";
 import { plannedEndDateFor } from "./contract-period";
 const room = operatingRoomSchema.parse(fixture);
 const form = (fields: Record<string, string>) => {
@@ -97,4 +103,17 @@ test("자동 보증금은 방이 아니라 계약 월세의 2배로 보여준다
     depositPreview({ ...room, depositAuto: false }, rent("custom", "350000")),
     1000000,
   );
+});
+test("신청 확정은 방 월세를 직접 입력값으로 채우고 체결일·건물 구조는 비워 둔다", () => {
+  const draft = confirmationTerms(room);
+  assert.equal(draft.periodMode, "months");
+  assert.equal(draft.modes.monthlyRentKrw, "custom");
+  assert.equal(draft.amounts.monthlyRentKrw, "500000");
+  assert.equal(draft.signedOn, "");
+  assert.equal(draft.houseStructure, "");
+  for (const monthlyRentKrw of [null, 0])
+    assert.equal(
+      confirmationTerms({ ...room, monthlyRentKrw }).amounts.monthlyRentKrw,
+      "",
+    );
 });

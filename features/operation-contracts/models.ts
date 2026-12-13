@@ -5,8 +5,15 @@ import {
   type ApplicationResult,
   type ApplicationAcceptance,
 } from "@/features/operation-applications/models";
-import type { StudentApplicationDetail } from "@/lib/api/operation-schemas";
-import { CONTRACT_MONTHS_MAX, plannedEndDateFor } from "./contract-period";
+import {
+  houseStructureSchema,
+  type StudentApplicationDetail,
+} from "@/lib/api/operation-schemas";
+import {
+  CONFIRM_RENT_MAX_KRW,
+  CONTRACT_MONTHS_MAX,
+  plannedEndDateFor,
+} from "./contract-period";
 export const CONTRACT_PATH = "/operation/contracts";
 export const CONTRACT_NEW = `${CONTRACT_PATH}/new`;
 export const contractHref = (id: string) =>
@@ -102,7 +109,10 @@ export const confirmInputSchema = z
     ...period,
     id: z.uuid().transform((v) => v.toLowerCase()),
     expectedVersion: version,
-    durationMonths: durationMonthsSchema.optional(),
+    durationMonths: durationMonthsSchema,
+    monthlyRentKrw: z.number().int().min(1).max(CONFIRM_RENT_MAX_KRW),
+    signedOn: z.iso.date(),
+    houseStructure: houseStructureSchema,
   })
   .refine(validPeriod);
 export function amountBody(

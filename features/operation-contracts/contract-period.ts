@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const CONTRACT_MONTHS_MAX = 60;
+export const CONFIRM_RENT_MAX_KRW = 100_000_000;
 // API와 같은 규칙: n개월 뒤 전날(포함), 그 날짜가 없는 달은 말일.
 export function plannedEndDateFor(
   startDate: string,
@@ -24,3 +25,5 @@ export function plannedEndDateFor(
     .slice(0, 10);
   return z.iso.date().safeParse(end).success ? end : null;
 }
+export const todayInSeoul = (now = new Date()) =>
+  new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
