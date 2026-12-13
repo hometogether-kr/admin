@@ -9,8 +9,26 @@ import {
   type AmountMode,
 } from "./models";
 import { CONTRACT_MONTHS_MAX } from "./contract-period";
-import { draftEndDate, type PeriodMode, type TermsDraft } from "./terms";
+import {
+  depositPreview,
+  draftEndDate,
+  type PeriodMode,
+  type TermsDraft,
+} from "./terms";
 
+const depositText = (room: OperatingRoom, draft: TermsDraft) => {
+  const amount = depositPreview(room, draft);
+  return amount === undefined ? "월세 입력 후 계산" : money(amount);
+};
+function defaultText(
+  room: OperatingRoom,
+  draft: TermsDraft,
+  field: AmountField,
+) {
+  return field === "depositKrw" && room.depositAuto
+    ? `자동 보증금 · 계약 월세의 2배 (${depositText(room, draft)})`
+    : `방 기본값 ${money(room[field])}`;
+}
 export function TermsFields({
   room,
   draft,
@@ -93,8 +111,9 @@ export function TermsFields({
         )}
       </div>
       <p className="text-compact text-ink-subtle">
-        금액은 원 단위입니다. 방 기본값은 등록 시점의 값을 적용합니다. 계약
-        금액을 고정하려면 직접 입력을 선택해 주세요.
+        금액은 원 단위입니다. 방 기본값은 등록 시점의 값을 적용합니다. 자동
+        보증금 방은 이 계약 월세의 2배를 저장합니다. 계약 금액을 고정하려면 직접
+        입력을 선택해 주세요.
       </p>
       {amountFields.map((field) => (
         <div key={field} className="grid gap-3 sm:grid-cols-2">
@@ -116,7 +135,10 @@ export function TermsFields({
             options={[
               {
                 value: "default",
-                label: `방 기본값 사용 (${money(room[field])})`,
+                label:
+                  field === "depositKrw" && room.depositAuto
+                    ? `자동 보증금 사용 (${depositText(room, draft)})`
+                    : `방 기본값 사용 (${money(room[field])})`,
               },
               { value: "custom", label: "계약 금액 직접 입력" },
               { value: "none", label: "미입력 (null)" },
@@ -145,7 +167,7 @@ export function TermsFields({
             <p className="self-center">
               {draft.modes[field] === "none"
                 ? "금액 미입력으로 등록합니다."
-                : `현재 방 기본값: ${money(room[field])}`}
+                : defaultText(room, draft, field)}
             </p>
           )}
         </div>
@@ -174,7 +196,7 @@ export function TermsSummary({
         <p key={f}>
           {amountLabels[f]}:{" "}
           {draft.modes[f] === "default"
-            ? `방 기본값 (${money(room[f])}, 등록 시점 적용)`
+            ? `${defaultText(room, draft, f)} · 등록 시점 적용`
             : draft.modes[f] === "none"
               ? "미입력"
               : `${draft.amounts[f] || "미입력"}원`}

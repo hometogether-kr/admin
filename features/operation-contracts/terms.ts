@@ -1,4 +1,7 @@
-import type { HouseStructure } from "@/lib/api/operation-schemas";
+import type {
+  HouseStructure,
+  OperatingRoom,
+} from "@/lib/api/operation-schemas";
 import { plannedEndDateFor } from "./contract-period";
 import { amountFields, type AmountField, type AmountMode } from "./models";
 
@@ -51,4 +54,17 @@ export function periodBody(data: FormData) {
     durationMonths,
     plannedEndDate: plannedEndDateFor(String(startDate ?? ""), durationMonths),
   };
+}
+// "방 기본값"으로 저장될 보증금. 월세 입력을 아직 알 수 없으면 undefined.
+export function depositPreview(
+  room: OperatingRoom,
+  draft: Pick<TermsDraft, "modes" | "amounts">,
+): number | null | undefined {
+  if (!room.depositAuto) return room.depositKrw;
+  const mode = draft.modes.monthlyRentKrw;
+  if (mode === "none") return null;
+  if (mode === "default")
+    return room.monthlyRentKrw === null ? null : room.monthlyRentKrw * 2;
+  const value = draft.amounts.monthlyRentKrw.trim();
+  return /^\d{1,10}$/.test(value) ? Number(value) * 2 : undefined;
 }

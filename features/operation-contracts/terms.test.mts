@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { draftEndDate, emptyTerms, periodBody } from "./terms";
+import { operatingRoomSchema } from "@/lib/api/operation-schemas";
+import { room as fixture } from "../operation-api/test-fixtures";
+import { depositPreview, draftEndDate, emptyTerms, periodBody } from "./terms";
 import { plannedEndDateFor } from "./contract-period";
+const room = operatingRoomSchema.parse(fixture);
 const form = (fields: Record<string, string>) => {
   const data = new FormData();
   for (const [k, v] of Object.entries(fields)) data.set(k, v);
@@ -76,4 +79,22 @@ test("화면의 종료일은 선택한 입력 방식만 따른다", () => {
     "2027-12-31",
   );
   assert.equal(draftEndDate({ ...draft, durationMonths: "" }), null);
+});
+test("자동 보증금은 방이 아니라 계약 월세의 2배로 보여준다", () => {
+  const draft = emptyTerms();
+  const rent = (mode: "default" | "custom" | "none", value = "") => ({
+    ...draft,
+    modes: { ...draft.modes, monthlyRentKrw: mode },
+    amounts: { ...draft.amounts, monthlyRentKrw: value },
+  });
+  assert.equal(depositPreview(room, rent("custom", "350000")), 700000);
+  assert.equal(depositPreview(room, rent("custom", "0")), 0);
+  assert.equal(depositPreview(room, rent("default")), 1000000);
+  assert.equal(depositPreview(room, rent("none")), null);
+  assert.equal(depositPreview(room, rent("custom", "")), undefined);
+  assert.equal(depositPreview(room, rent("custom", "abc")), undefined);
+  assert.equal(
+    depositPreview({ ...room, depositAuto: false }, rent("custom", "350000")),
+    1000000,
+  );
 });
