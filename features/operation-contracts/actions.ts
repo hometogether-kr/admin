@@ -23,12 +23,13 @@ import {
   CONTRACT_NEW,
   confirmationHref,
 } from "./models";
+import { todayInSeoul } from "./contract-period";
+import { periodBody } from "./terms";
 import { roomHref } from "@/features/operation/query-state";
 
 function periodInput(data: FormData) {
   return {
-    startDate: data.get("startDate"),
-    plannedEndDate: data.get("plannedEndDate"),
+    ...periodBody(data),
     ...amountBody(
       Object.fromEntries(
         amountFields.flatMap((f) => [
@@ -38,6 +39,16 @@ function periodInput(data: FormData) {
       ),
     ),
   };
+}
+function confirmInputMessage(error: z.ZodError) {
+  const fields = new Set(error.issues.map(({ path }) => path[0]));
+  if (fields.has("durationMonths"))
+    return "계약 개월 수를 1~60의 정수로 입력해 주세요.";
+  if (fields.has("monthlyRentKrw"))
+    return "계약 월세를 1원~1억 원의 정수로 입력해 주세요.";
+  if (fields.has("signedOn")) return "계약 체결일을 입력해 주세요.";
+  if (fields.has("houseStructure")) return "계약서 건물 구조를 선택해 주세요.";
+  return "신청·방·버전과 계약 기간을 확인해 주세요.";
 }
 export async function registerContract(
   guestId: string,
@@ -62,7 +73,7 @@ export async function registerContract(
     });
     if (!parsed.success || !z.uuid().safeParse(requestKey).success)
       return adminActionFailure(
-        "게스트·방·계약 기간과 등록 요청을 확인해 주세요. 예정 퇴실일은 입주일보다 빠를 수 없습니다.",
+        "게스트·방·계약 기간과 등록 요청을 확인해 주세요. 개월 수는 1~60이며 예정 퇴실일은 입주일보다 빠를 수 없습니다.",
       );
     const result = await mutateWithData({
       body: parsed.data,
@@ -96,11 +107,13 @@ export async function confirmApplication(
       id,
       operatingRoomId: roomId,
       expectedVersion: data.get("expectedVersion"),
+      signedOn: data.get("signedOn"),
+      houseStructure: data.get("houseStructure"),
     });
     if (!parsed.success)
-      return adminActionFailure(
-        "신청·방·버전과 계약 기간을 확인해 주세요. 예정 퇴실일은 입주일보다 빠를 수 없습니다.",
-      );
+      return adminActionFailure(confirmInputMessage(parsed.error));
+    if (parsed.data.plannedEndDate < todayInSeoul())
+      return adminActionFailure("종료일이 지난 계약으로 확정할 수 없습니다.");
     const { id: applicationId, ...body } = parsed.data;
     const result = await mutateWithData({
       pathParameters: { id: applicationId },

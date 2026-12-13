@@ -17,6 +17,7 @@ import {
   contractNewHref,
 } from "@/features/operation-contracts/models";
 import type { OfflineContractDetail } from "@/lib/api/operation-schemas";
+import { houseStructureLabels } from "./terms";
 import { successorHref } from "./successor-models";
 export function ContractDetails({
   contract: c,
@@ -90,7 +91,14 @@ export function ContractDetails({
           },
           {
             label: "계약 기간",
-            value: `${c.startDate} ~ ${c.plannedEndDate} (마지막 날 포함)`,
+            value: `${c.startDate} ~ ${c.plannedEndDate} (마지막 날 포함${c.durationMonths ? `, ${c.durationMonths}개월` : ""})`,
+          },
+          { label: "계약 체결일", value: c.signedOn ?? "미입력" },
+          {
+            label: "계약서 건물 구조",
+            value: c.houseStructure
+              ? houseStructureLabels[c.houseStructure]
+              : "미입력",
           },
           { label: "실제 퇴실일", value: c.actualEndDate ?? "미확인" },
           { label: "확보 종료일", value: c.holdEndDate },

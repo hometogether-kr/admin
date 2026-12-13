@@ -15,6 +15,7 @@ import {
   successorHref,
   successorLabels,
 } from "./successor-models";
+import { periodBody } from "./terms";
 import { refreshRelatedViews } from "./cache";
 export async function registerSuccessor(
   previousContractId: string,
@@ -45,8 +46,7 @@ export async function registerSuccessor(
       mode,
       operatingRoomId: roomId,
       requestKey,
-      startDate: data.get("startDate"),
-      plannedEndDate: data.get("plannedEndDate"),
+      ...periodBody(data),
       ...amounts,
     });
     if (!parsed.success)

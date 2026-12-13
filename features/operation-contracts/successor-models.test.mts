@@ -103,12 +103,17 @@ test("후속 입력은 이전 ID와 키를 검증하고 금액 null·0·생략�
     managementFeeKrw: null,
   };
   assert.deepEqual(successorInputSchema.parse(input), input);
+  assert.equal(
+    successorInputSchema.safeParse({ ...input, durationMonths: 3 }).success,
+    true,
+  );
   for (const patch of [
     { mode: "wrong" },
     { previousContractId: "bad" },
     { requestKey: "bad" },
     { startDate: "2027-02-29" },
     { plannedEndDate: "2027-03-31" },
+    { durationMonths: 2 },
     { guestId: OTHER_ID },
     { depositKrw: 1000000001 },
   ])

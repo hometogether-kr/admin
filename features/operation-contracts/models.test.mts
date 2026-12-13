@@ -13,6 +13,12 @@ import {
   confirmationState,
 } from "./models";
 const dates = { startDate: "2027-01-01", plannedEndDate: "2027-03-31" };
+const terms = {
+  durationMonths: 3,
+  monthlyRentKrw: 500000,
+  signedOn: "2026-12-20",
+  houseStructure: "villa",
+};
 test("금액 모드는 방 기본값 생략·null·0·정수를 구별한다", () => {
   assert.deepEqual(
     amountBody({
@@ -54,6 +60,21 @@ test("직접 등록은 날짜와 대상을 검증하고 이전 계약 입력을 
       }).success,
       false,
     );
+  for (const [durationMonths, ok] of [
+    [3, true],
+    [2, false],
+    [0, false],
+    [61, false],
+  ] as const)
+    assert.equal(
+      createInputSchema.safeParse({
+        guestId: ID,
+        operatingRoomId: OTHER_ID,
+        ...dates,
+        durationMonths,
+      }).success,
+      ok,
+    );
   assert.equal(
     createInputSchema.safeParse({
       guestId: ID,
@@ -71,6 +92,7 @@ test("신청 확정은 고객 ID 없이 버전·방·기간·금액을 검증한
       expectedVersion: "3",
       operatingRoomId: OTHER_ID,
       ...dates,
+      ...terms,
       depositKrw: null,
     }),
     {
@@ -78,6 +100,7 @@ test("신청 확정은 고객 ID 없이 버전·방·기간·금액을 검증한
       expectedVersion: 3,
       operatingRoomId: OTHER_ID,
       ...dates,
+      ...terms,
       depositKrw: null,
     },
   );
@@ -86,6 +109,16 @@ test("신청 확정은 고객 ID 없이 버전·방·기간·금액을 검증한
     { expectedVersion: "2147483648" },
     { guestId: ID },
     { previousContractId: ID },
+    { durationMonths: undefined },
+    { durationMonths: 4 },
+    { monthlyRentKrw: undefined },
+    { monthlyRentKrw: null },
+    { monthlyRentKrw: 0 },
+    { monthlyRentKrw: 100000001 },
+    { signedOn: undefined },
+    { signedOn: "2026-02-30" },
+    { houseStructure: undefined },
+    { houseStructure: "officetel" },
   ])
     assert.equal(
       confirmInputSchema.safeParse({
@@ -93,6 +126,7 @@ test("신청 확정은 고객 ID 없이 버전·방·기간·금액을 검증한
         expectedVersion: "3",
         operatingRoomId: OTHER_ID,
         ...dates,
+        ...terms,
         ...patch,
       }).success,
       false,

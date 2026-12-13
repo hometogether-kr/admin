@@ -4,7 +4,12 @@ import type {
   OperatingRoom,
 } from "@/lib/api/operation-schemas";
 import { queryHref } from "@/features/operation/query-state";
-import { createInputSchema, type Selection } from "./models";
+import {
+  createInputSchema,
+  durationMonthsSchema,
+  validPeriod,
+  type Selection,
+} from "./models";
 export const successorModeSchema = z.enum(["renew", "move"]);
 export type SuccessorMode = z.output<typeof successorModeSchema>;
 export const successorLabels = { renew: "재계약", move: "방 이동" } as const;
@@ -25,12 +30,13 @@ export const successorInputSchema = z
     requestKey: z.uuid().transform((v) => v.toLowerCase()),
     startDate: z.iso.date(),
     plannedEndDate: z.iso.date(),
+    durationMonths: durationMonthsSchema.optional(),
     monthlyRentKrw: createInputSchema.shape.monthlyRentKrw,
     managementFeeKrw: createInputSchema.shape.managementFeeKrw,
     exitFeeKrw: createInputSchema.shape.exitFeeKrw,
     depositKrw: createInputSchema.shape.depositKrw,
   })
-  .refine((v) => v.startDate <= v.plannedEndDate);
+  .refine(validPeriod);
 export function predecessorBoundary(
   previous: OfflineContractDetail,
 ): string | null {

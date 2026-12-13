@@ -76,6 +76,22 @@ beforeEach(async () => {
 const dates = { startDate: "2027-01-01", plannedEndDate: "2027-03-31" };
 const fd = (patch: Record<string, string | undefined> = {}) =>
   form({ ...dates, ...patch });
+const terms = {
+  monthlyRentKrw: 500000,
+  signedOn: "2026-12-20",
+  houseStructure: "villa",
+};
+const confirmFd = (patch: Record<string, string | undefined> = {}) =>
+  fd({
+    expectedVersion: "3",
+    periodMode: "months",
+    durationMonths: "3",
+    monthlyRentKrwMode: "custom",
+    monthlyRentKrw: "500000",
+    signedOn: terms.signedOn,
+    houseStructure: terms.houseStructure,
+    ...patch,
+  });
 const envelope = (code: string, current?: unknown) => ({
   statusCode: 409,
   code,
@@ -155,7 +171,7 @@ test("신청 확정은 고객 ID·요청 키 없이 신청 버전과 최초 입�
     ID,
     OTHER_ID,
     { kind: "idle" },
-    fd({ expectedVersion: "3", guestId: OTHER_ID, previousContractId: ID }),
+    confirmFd({ guestId: OTHER_ID, previousContractId: ID }),
   );
   assert.equal(result.kind, "success");
   assert.ok(req);
@@ -167,10 +183,65 @@ test("신청 확정은 고객 ID·요청 키 없이 신청 버전과 최초 입�
   assert.deepEqual(await req.json(), {
     operatingRoomId: OTHER_ID,
     ...dates,
+    ...terms,
+    durationMonths: 3,
     expectedVersion: 3,
   });
   assert.ok(invalidated.includes(`/operation/applications/${ID}/confirm`));
   assert.ok(invalidated.includes("/operation"));
+});
+test("개월 수 등록은 계산한 종료일과 개월 수를 함께 전송한다", async (t) => {
+  let req: Request | undefined;
+  t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+    req = (input as Request).clone();
+    return Response.json(contract, { status: 201 });
+  });
+  const { registerContract } = await import("./actions");
+  const result = await registerContract(
+    ID,
+    OTHER_ID,
+    ID,
+    { kind: "idle" },
+    form({
+      periodMode: "months",
+      startDate: "2027-01-31",
+      durationMonths: "1",
+    }),
+  );
+  assert.equal(result.kind, "success");
+  assert.deepEqual(await req!.json(), {
+    operatingRoomId: OTHER_ID,
+    guestId: ID,
+    startDate: "2027-01-31",
+    plannedEndDate: "2027-02-28",
+    durationMonths: 1,
+  });
+});
+test("신청 확정의 필수 조건 누락과 지난 종료일은 구체적으로 안내하고 전송하지 않는다", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls++;
+    return Response.json(application);
+  });
+  const { confirmApplication } = await import("./actions");
+  for (const [patch, match] of [
+    [{ durationMonths: "" }, /개월/],
+    [{ monthlyRentKrw: "0" }, /월세/],
+    [{ monthlyRentKrwMode: "default" }, /월세/],
+    [{ signedOn: "" }, /체결일/],
+    [{ houseStructure: "" }, /건물 구조/],
+    [{ startDate: "2026-01-01" }, /종료일이 지난/],
+  ] as const) {
+    const result = await confirmApplication(
+      ID,
+      OTHER_ID,
+      { kind: "idle" },
+      confirmFd(patch),
+    );
+    assert.equal(result.kind, "error");
+    if (result.kind === "error") assert.match(result.message, match);
+  }
+  assert.equal(calls, 0);
 });
 test("신청 확정의 409는 최신 상세를 보존하고 재전송 없이 관련 화면을 갱신한다", async (t) => {
   let calls = 0;
@@ -186,7 +257,7 @@ test("신청 확정의 409는 최신 상세를 보존하고 재전송 없이 관
     ID,
     OTHER_ID,
     { kind: "idle" },
-    fd({ expectedVersion: "3" }),
+    confirmFd(),
   );
   assert.equal(result.kind, "error");
   if (result.kind === "error")
@@ -213,7 +284,7 @@ for (const [code, match] of [
       ID,
       OTHER_ID,
       { kind: "idle" },
-      fd({ expectedVersion: "3" }),
+      confirmFd(),
     );
     assert.equal(result.kind, "error");
     if (result.kind === "error") assert.match(result.message, match);
@@ -261,7 +332,7 @@ test("잘못된 날짜·금액·키·버전은 API 전송 전에 차단한다", 
         ID,
         OTHER_ID,
         { kind: "idle" },
-        fd({ expectedVersion: "0" }),
+        confirmFd({ expectedVersion: "0" }),
       )
     ).kind,
     "error",
@@ -274,14 +345,8 @@ test("다른 신청 응답은 확정 성공으로 노출하지 않는다", async
   );
   const { confirmApplication } = await import("./actions");
   assert.equal(
-    (
-      await confirmApplication(
-        ID,
-        OTHER_ID,
-        { kind: "idle" },
-        fd({ expectedVersion: "3" }),
-      )
-    ).kind,
+    (await confirmApplication(ID, OTHER_ID, { kind: "idle" }, confirmFd()))
+      .kind,
     "error",
   );
 });
@@ -298,14 +363,8 @@ test("다른 출처와 권한 없는 역할은 계약과 확정 전송을 모두
     "error",
   );
   assert.equal(
-    (
-      await confirmApplication(
-        ID,
-        OTHER_ID,
-        { kind: "idle" },
-        fd({ expectedVersion: "3" }),
-      )
-    ).kind,
+    (await confirmApplication(ID, OTHER_ID, { kind: "idle" }, confirmFd()))
+      .kind,
     "error",
   );
   origin = "http://127.0.0.1:3000";
@@ -315,12 +374,7 @@ test("다른 출처와 권한 없는 역할은 계약과 확정 전송을 모두
     /403/,
   );
   await assert.rejects(
-    confirmApplication(
-      ID,
-      OTHER_ID,
-      { kind: "idle" },
-      fd({ expectedVersion: "3" }),
-    ),
+    confirmApplication(ID, OTHER_ID, { kind: "idle" }, confirmFd()),
     /403/,
   );
   assert.equal(calls, 0);
