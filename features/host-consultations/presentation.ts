@@ -1,3 +1,4 @@
+import type { HostConsultation } from "./schema";
 import type { BadgeVariant } from "@/components/ui/badge";
 
 import type {
@@ -8,6 +9,7 @@ import type {
 
 export const HOST_CONSULTATION_REGION_OPTIONS = [
   { label: "전체 지역 유형", value: "" },
+  { label: "위치 직접 입력", value: "custom" },
   { label: "대학교", value: "university" },
   { label: "지하철역", value: "subway" },
   { label: "대학교 직접 입력", value: "custom_university" },
@@ -28,6 +30,7 @@ export const HOST_CONSULTATION_STATUS_OPTIONS = [
 ] as const;
 
 const REGION_TYPE_LABELS = {
+  custom: "위치 직접 입력",
   university: "대학교",
   subway: "지하철역",
   custom_university: "대학교 직접 입력",
@@ -72,4 +75,55 @@ export function hostConsultationStatusMeta(status: HostConsultationStatus) {
 
 export function formatHostConsultationDateTime(value: string): string {
   return DATE_TIME_FORMATTER.format(new Date(value));
+}
+
+const BUILDING_LABELS = {
+  apartment: "아파트",
+  detached_house: "단독주택",
+  villa: "빌라",
+};
+
+const EQUIPMENT_LABELS = {
+  available: "있음",
+  unavailable: "없음",
+  planned: "구매 예정",
+};
+
+export function consultationAnswers(item: HostConsultation) {
+  if (item.formVersion === "v2") {
+    return {
+      house: [
+        { label: "건물 종류", value: BUILDING_LABELS[item.buildingType] },
+        {
+          label: "거주 형태",
+          value:
+            item.livingArrangement === "alone" ? "혼자 거주" : "가족과 거주",
+        },
+        {
+          label: "화장실",
+          value: item.bathroomCount === "one" ? "1개" : "2개 이상",
+        },
+      ],
+      equipment: [
+        { label: "책상", value: EQUIPMENT_LABELS[item.deskStatus] },
+        { label: "에어컨", value: EQUIPMENT_LABELS[item.airConditionerStatus] },
+        { label: "침대", value: EQUIPMENT_LABELS[item.bedStatus] },
+      ],
+    };
+  }
+  return {
+    house: [
+      {
+        label: "주택 형태",
+        value: hostConsultationHousingTypeLabel(item.housingType),
+      },
+      {
+        label: "방 개수",
+        value: item.roomCount === 3 ? "3개 이상" : item.roomCount + "개",
+      },
+    ],
+    equipment: [
+      { label: "에어컨", value: item.hasAirConditioner ? "있음" : "없음" },
+    ],
+  };
 }

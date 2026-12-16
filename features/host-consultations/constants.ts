@@ -1,8 +1,13 @@
-export const HOST_CONSULTATION_REGION_TYPES = [
+export const LEGACY_REGION_TYPES = [
   "university",
   "subway",
   "custom_university",
   "custom_subway",
+] as const;
+
+export const HOST_CONSULTATION_REGION_TYPES = [
+  ...LEGACY_REGION_TYPES,
+  "custom",
 ] as const;
 
 export const HOST_CONSULTATION_HOUSING_TYPES = [

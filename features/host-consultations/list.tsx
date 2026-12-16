@@ -10,8 +10,7 @@ import {
 } from "@/components/ui/table-shell";
 import {
   formatHostConsultationDateTime,
-  hostConsultationHousingTypeLabel,
-  hostConsultationRegionTypeLabel,
+  consultationAnswers,
   hostConsultationStatusMeta,
 } from "@/features/host-consultations/presentation";
 import {
@@ -23,8 +22,8 @@ import type { HostConsultationList } from "@/features/host-consultations/schema"
 const HOST_CONSULTATION_COLUMNS = [
   { key: "region", label: "상담 지역" },
   { key: "phone", label: "연락처" },
-  { key: "roomCount", label: "방 개수" },
-  { key: "housingType", label: "주택 형태" },
+  { key: "house", label: "주택 정보" },
+  { key: "equipment", label: "빈방 옵션" },
   { key: "status", label: "상태" },
   { key: "createdAt", label: "신청 시각" },
 ] as const satisfies readonly AdminTableColumn[];
@@ -40,21 +39,18 @@ export function HostConsultationListView({
 }: HostConsultationListViewProps) {
   const totalPages = Math.max(1, data.totalPages);
   const rows: readonly AdminTableRow[] = data.items.map((consultation) => {
+    const answers = consultationAnswers(consultation);
     const status = hostConsultationStatusMeta(consultation.status);
     return {
       key: consultation.id,
       cells: [
-        <div className="grid gap-1" key="region">
-          <Link
-            className="admin-focus font-semibold text-brand underline-offset-4 hover:underline"
-            href={`/host-consultations/${consultation.id}`}
-          >
-            {consultation.regionName}
-          </Link>
-          <span className="text-label text-ink-subtle">
-            {hostConsultationRegionTypeLabel(consultation.regionType)}
-          </span>
-        </div>,
+        <Link
+          className="admin-focus admin-break-anywhere font-semibold text-brand underline-offset-4 hover:underline"
+          href={`/host-consultations/${consultation.id}`}
+          key="region"
+        >
+          {consultation.regionName}
+        </Link>,
         <a
           className="admin-focus text-brand underline-offset-4 hover:underline"
           href={`tel:${consultation.normalizedPhone}`}
@@ -62,8 +58,15 @@ export function HostConsultationListView({
         >
           {consultation.phone}
         </a>,
-        `${consultation.roomCount}개`,
-        hostConsultationHousingTypeLabel(consultation.housingType),
+        ...(["house", "equipment"] as const).map((group) => (
+          <div className="grid gap-1 text-compact" key={group}>
+            {answers[group].map(({ label, value }) => (
+              <span className="whitespace-nowrap" key={label}>
+                <span className="text-ink-subtle">{label}</span> {value}
+              </span>
+            ))}
+          </div>
+        )),
         <Badge key="status" variant={status.variant}>
           <span className="whitespace-nowrap">{status.label}</span>
         </Badge>,

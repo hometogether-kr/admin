@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { DefinitionList } from "@/components/ui/definition-list";
 import {
   formatHostConsultationDateTime,
-  hostConsultationHousingTypeLabel,
+  consultationAnswers,
   hostConsultationRegionTypeLabel,
   hostConsultationStatusMeta,
 } from "@/features/host-consultations/presentation";
@@ -21,11 +21,15 @@ function Identifier({ children }: { readonly children: string }) {
 export function HostConsultationDetail({
   consultation,
 }: HostConsultationDetailProps) {
+  const answers = consultationAnswers(consultation);
   const status = hostConsultationStatusMeta(consultation.status);
 
   return (
     <div className="grid gap-8">
-      <section aria-labelledby="consultation-reception-title" className="grid gap-3">
+      <section
+        aria-labelledby="consultation-reception-title"
+        className="grid gap-3"
+      >
         <h2
           className="text-section font-semibold text-ink-strong"
           id="consultation-reception-title"
@@ -34,7 +38,10 @@ export function HostConsultationDetail({
         </h2>
         <DefinitionList
           items={[
-            { label: "신청 ID", value: <Identifier>{consultation.id}</Identifier> },
+            {
+              label: "신청 ID",
+              value: <Identifier>{consultation.id}</Identifier>,
+            },
             {
               label: "회원 ID",
               value:
@@ -61,7 +68,10 @@ export function HostConsultationDetail({
         />
       </section>
 
-      <section aria-labelledby="consultation-property-title" className="grid gap-3">
+      <section
+        aria-labelledby="consultation-property-title"
+        className="grid gap-3"
+      >
         <h2
           className="text-section font-semibold text-ink-strong"
           id="consultation-property-title"
@@ -70,42 +80,35 @@ export function HostConsultationDetail({
         </h2>
         <DefinitionList
           items={[
-            {
-              label: "지역 유형",
-              value: hostConsultationRegionTypeLabel(consultation.regionType),
-            },
-            { label: "상담 지역", value: consultation.regionName },
-            {
-              label: "지역 ID",
-              value:
-                consultation.regionId === null ? (
-                  "직접 입력"
-                ) : (
-                  <Identifier>{consultation.regionId}</Identifier>
-                ),
-            },
-            {
-              label: "직접 입력 대학교",
-              value: consultation.customUniversityName ?? "해당 없음",
-            },
-            {
-              label: "직접 입력 지하철역",
-              value: consultation.customSubwayName ?? "해당 없음",
-            },
-            { label: "방 개수", value: `${consultation.roomCount}개` },
-            {
-              label: "에어컨",
-              value: consultation.hasAirConditioner ? "있음" : "없음",
-            },
-            {
-              label: "주택 형태",
-              value: hostConsultationHousingTypeLabel(consultation.housingType),
-            },
+            { label: "집 위치", value: consultation.regionName },
+            ...(consultation.regionType === "custom"
+              ? []
+              : [
+                  {
+                    label: "지역 유형",
+                    value: hostConsultationRegionTypeLabel(
+                      consultation.regionType,
+                    ),
+                  },
+                ]),
+            ...(consultation.regionId
+              ? [
+                  {
+                    label: "지역 ID",
+                    value: <Identifier>{consultation.regionId}</Identifier>,
+                  },
+                ]
+              : []),
+            ...answers.house,
+            ...answers.equipment,
           ]}
         />
       </section>
 
-      <section aria-labelledby="consultation-contact-title" className="grid gap-3">
+      <section
+        aria-labelledby="consultation-contact-title"
+        className="grid gap-3"
+      >
         <h2
           className="text-section font-semibold text-ink-strong"
           id="consultation-contact-title"
