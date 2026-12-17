@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/table-shell";
 import {
   formatHostConsultationDateTime,
-  hostConsultationHousingTypeLabel,
+  hostConsultationHousingSummary,
+  hostConsultationFormLabel,
   hostConsultationRegionTypeLabel,
   hostConsultationStatusMeta,
 } from "@/features/host-consultations/presentation";
@@ -22,9 +23,10 @@ import type { HostConsultationList } from "@/features/host-consultations/schema"
 
 const HOST_CONSULTATION_COLUMNS = [
   { key: "region", label: "상담 지역" },
+  { key: "form", label: "신청 유형" },
   { key: "phone", label: "연락처" },
   { key: "roomCount", label: "방 개수" },
-  { key: "housingType", label: "주택 형태" },
+  { key: "housingType", label: "주택 정보" },
   { key: "status", label: "상태" },
   { key: "createdAt", label: "신청 시각" },
 ] as const satisfies readonly AdminTableColumn[];
@@ -55,6 +57,7 @@ export function HostConsultationListView({
             {hostConsultationRegionTypeLabel(consultation.regionType)}
           </span>
         </div>,
+        hostConsultationFormLabel(consultation),
         <a
           className="admin-focus text-brand underline-offset-4 hover:underline"
           href={`tel:${consultation.normalizedPhone}`}
@@ -62,8 +65,10 @@ export function HostConsultationListView({
         >
           {consultation.phone}
         </a>,
-        `${consultation.roomCount}개`,
-        hostConsultationHousingTypeLabel(consultation.housingType),
+        consultation.roomCount === null
+          ? "해당 없음"
+          : `${consultation.roomCount}개`,
+        hostConsultationHousingSummary(consultation),
         <Badge key="status" variant={status.variant}>
           <span className="whitespace-nowrap">{status.label}</span>
         </Badge>,

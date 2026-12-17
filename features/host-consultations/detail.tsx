@@ -4,7 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { DefinitionList } from "@/components/ui/definition-list";
 import {
   formatHostConsultationDateTime,
-  hostConsultationHousingTypeLabel,
+  hostConsultationAnswerItems,
+  hostConsultationFormLabel,
   hostConsultationRegionTypeLabel,
   hostConsultationStatusMeta,
 } from "@/features/host-consultations/presentation";
@@ -25,7 +26,10 @@ export function HostConsultationDetail({
 
   return (
     <div className="grid gap-8">
-      <section aria-labelledby="consultation-reception-title" className="grid gap-3">
+      <section
+        aria-labelledby="consultation-reception-title"
+        className="grid gap-3"
+      >
         <h2
           className="text-section font-semibold text-ink-strong"
           id="consultation-reception-title"
@@ -34,7 +38,10 @@ export function HostConsultationDetail({
         </h2>
         <DefinitionList
           items={[
-            { label: "신청 ID", value: <Identifier>{consultation.id}</Identifier> },
+            {
+              label: "신청 ID",
+              value: <Identifier>{consultation.id}</Identifier>,
+            },
             {
               label: "회원 ID",
               value:
@@ -47,6 +54,10 @@ export function HostConsultationDetail({
             {
               label: "처리 상태",
               value: <Badge variant={status.variant}>{status.label}</Badge>,
+            },
+            {
+              label: "신청 유형",
+              value: hostConsultationFormLabel(consultation),
             },
             { label: "신청 경로", value: consultation.source },
             {
@@ -61,7 +72,10 @@ export function HostConsultationDetail({
         />
       </section>
 
-      <section aria-labelledby="consultation-property-title" className="grid gap-3">
+      <section
+        aria-labelledby="consultation-property-title"
+        className="grid gap-3"
+      >
         <h2
           className="text-section font-semibold text-ink-strong"
           id="consultation-property-title"
@@ -84,28 +98,27 @@ export function HostConsultationDetail({
                   <Identifier>{consultation.regionId}</Identifier>
                 ),
             },
-            {
-              label: "직접 입력 대학교",
-              value: consultation.customUniversityName ?? "해당 없음",
-            },
-            {
-              label: "직접 입력 지하철역",
-              value: consultation.customSubwayName ?? "해당 없음",
-            },
-            { label: "방 개수", value: `${consultation.roomCount}개` },
-            {
-              label: "에어컨",
-              value: consultation.hasAirConditioner ? "있음" : "없음",
-            },
-            {
-              label: "주택 형태",
-              value: hostConsultationHousingTypeLabel(consultation.housingType),
-            },
+            ...(consultation.formVersion === "v1"
+              ? [
+                  {
+                    label: "직접 입력 대학교",
+                    value: consultation.customUniversityName ?? "해당 없음",
+                  },
+                  {
+                    label: "직접 입력 지하철역",
+                    value: consultation.customSubwayName ?? "해당 없음",
+                  },
+                ]
+              : []),
+            ...hostConsultationAnswerItems(consultation),
           ]}
         />
       </section>
 
-      <section aria-labelledby="consultation-contact-title" className="grid gap-3">
+      <section
+        aria-labelledby="consultation-contact-title"
+        className="grid gap-3"
+      >
         <h2
           className="text-section font-semibold text-ink-strong"
           id="consultation-contact-title"
