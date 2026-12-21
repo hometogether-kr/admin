@@ -16,11 +16,23 @@ function room(status: string, verified = true, isPublic = false) {
 }
 
 for (const status of ["submitted", "inReview", "hidden"]) {
-  test(`주소 확인된 ${status} 매물만 게시·재게시할 수 있다`, () => {
+  test(`주소 확인과 유효한 좌표가 있는 ${status} 매물만 게시·재게시할 수 있다`, () => {
     assert.equal(typeof forms.getRoomPublicationState, "function");
     assert.equal(forms.getRoomPublicationState(room(status)).canPublish, true);
     assert.equal(forms.getRoomPublicationState(room(status, false)).canPublish, false);
     assert.equal(forms.getRoomPublicationState(room(status, false)).needsAddressVerification, true);
+
+    const fixture = room(status);
+    if (fixture.registrationContractVersion !== 2) throw new Error("Expected v2");
+    for (const patch of [{ latitude: null }, { longitude: null }, { latitude: 91 }, { longitude: -181 }]) {
+      const state = forms.getRoomPublicationState({ ...fixture, data: { ...fixture.data,
+        location: { ...fixture.data.location, ...patch },
+      } });
+      assert.equal(state.canPublish, false);
+      assert.equal(state.needsAddressVerification, false);
+      assert.equal(state.needsCoordinates, true);
+      assert.match(state.notice, /건물 좌표를 보완/);
+    }
   });
 }
 

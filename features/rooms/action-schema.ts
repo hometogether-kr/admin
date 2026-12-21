@@ -128,15 +128,23 @@ export function getRoomPublicationState(room: RoomDetail) {
     && room.data.location.addressVerifiedAt !== null
     && room.data.location.addressVerifiedBy !== null
     && canVerifyRoomAddress(room.data.location);
-  const canPublish = isV2 && eligible && verified && !room.isPublic;
+  const latitude = isV2 ? room.data.location.latitude : null;
+  const longitude = isV2 ? room.data.location.longitude : null;
+  const hasValidCoordinates = latitude !== null && latitude >= -90 && latitude <= 90
+    && longitude !== null && longitude >= -180 && longitude <= 180;
+  const canPublish = eligible && verified && hasValidCoordinates && !room.isPublic;
   const canHide = isV2 ? room.roomStatus === "published" && room.isPublic : true;
   const needsAddressVerification = isV2 && eligible && !verified;
+  const needsCoordinates = eligible && verified && !hasValidCoordinates;
   const publishLabel = room.roomStatus === "hidden" ? "재게시" : "승인·게시";
   let notice: string;
   if (!isV2) {
     notice = "이전 등록 형식의 매물은 현재 승인·재게시 API에서 지원하지 않습니다.";
   } else if (room.roomStatus === "published" && room.isPublic) {
     notice = "공개 중입니다. 주소·건물 유형을 변경해 저장하면 공개가 중단되며, 주소 재확인 후 다시 게시해야 합니다.";
+  } else if (needsCoordinates) {
+    const action = room.roomStatus === "hidden" ? "재게시" : "승인·게시";
+    notice = `주소 확인이 완료되었습니다. 건물 좌표를 보완한 뒤 ${action}해 주세요.`;
   } else if (room.roomStatus === "hidden") {
     notice = verified
       ? "숨김 상태입니다. 주소 확인이 완료되어 재게시할 수 있습니다."
@@ -151,5 +159,5 @@ export function getRoomPublicationState(room: RoomDetail) {
   } else {
     notice = "현재 매물 상태에서는 게시할 수 없습니다.";
   }
-  return { canPublish, canHide, needsAddressVerification, publishLabel, notice };
+  return { canPublish, canHide, needsAddressVerification, needsCoordinates, publishLabel, notice };
 }

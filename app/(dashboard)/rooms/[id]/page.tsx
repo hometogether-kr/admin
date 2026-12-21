@@ -64,7 +64,9 @@ export default async function RoomDetailPage({ params }: RoomDetailPageProps) {
         <Badge variant={room.isPublic ? "success" : "neutral"}>{room.isPublic ? "공개" : "비공개"}</Badge>
         <Badge variant="info">{isV2 ? "등록 계약 v2" : "Legacy"}</Badge>
       </div>
-      <Alert variant={publication.needsAddressVerification ? "warning" : "info"}>{publication.notice}</Alert>
+      <Alert variant={publication.needsAddressVerification || publication.needsCoordinates ? "warning" : "info"}>
+        {publication.notice}
+      </Alert>
       <DefinitionList items={isV2 ? [
         { label: "방 ID", value: room.roomId },
         { label: "상태", value: ROOM_STATUS_LABELS[room.roomStatus] },
