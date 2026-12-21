@@ -173,6 +173,8 @@ export function adminApiFailureResult(error: AdminApiError): AdminActionError {
       switch (error.code) {
         case "ROOM_ADDRESS_VERIFICATION_REQUIRED":
           return adminActionFailure("주소 확인을 완료한 뒤 게시해 주세요.");
+        case "ROOM_COORDINATES_REQUIRED":
+          return adminActionFailure("건물 좌표를 보완한 뒤 게시해 주세요.");
         case "ROOM_PUBLICATION_NOT_ALLOWED":
           return adminActionFailure("현재 매물 상태에서는 게시할 수 없습니다. 최신 상태를 확인해 주세요.");
         case "ROOM_HIDE_NOT_ALLOWED":

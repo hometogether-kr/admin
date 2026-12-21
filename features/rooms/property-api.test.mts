@@ -21,6 +21,7 @@ for (const [id, suffix] of [
 
 for (const [code, status, message] of [
   ["ROOM_ADDRESS_VERIFICATION_REQUIRED", 409, "주소 확인을 완료한 뒤 게시해 주세요."],
+  ["ROOM_COORDINATES_REQUIRED", 409, "건물 좌표를 보완한 뒤 게시해 주세요."],
   ["ROOM_PUBLICATION_NOT_ALLOWED", 409, "현재 매물 상태에서는 게시할 수 없습니다. 최신 상태를 확인해 주세요."],
   ["ROOM_HIDE_NOT_ALLOWED", 409, "공개 중인 게시 매물만 숨길 수 있습니다. 최신 상태를 확인해 주세요."],
   ["ROOM_ADMIN_EDIT_NOT_ALLOWED", 409, "제출된 등록 계약 v2 매물만 주소·메타데이터를 수정할 수 있습니다."],
