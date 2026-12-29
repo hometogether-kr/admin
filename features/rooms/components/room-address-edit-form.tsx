@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { updateRoomAddress, verifyRoomAddress } from "@/features/rooms/actions";
-import { buildRoomAddressPatch, canVerifyRoomAddress, readRoomAddressForm, roomAddressFormSchema, ROOM_ADDRESS_FORM_FIELDS } from "@/features/rooms/action-schema";
+import { buildRoomAddressPatch, canVerifyRoomAddress, hasBuildingAddressChanged, readRoomAddressForm, roomAddressFormSchema, ROOM_ADDRESS_FORM_FIELDS } from "@/features/rooms/action-schema";
 import { ConfirmedAction } from "@/features/rooms/components/confirmed-action";
 import { REGISTRATION_BUILDING_TYPES } from "@/features/rooms/constants";
 import { formatDate, registrationValueLabel } from "@/features/rooms/format";
@@ -49,12 +49,7 @@ export function RoomAddressEditForm({ roomId, location }: RoomAddressEditFormPro
     if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement) {
       if (!ROOM_ADDRESS_FORM_FIELDS.some((field) => field === target.name)) return;
       const { name, value } = target;
-      setValues((previous) => ({
-        ...previous,
-        [name]: value,
-        // A changed address cannot keep the previous building's coordinates by accident.
-        ...(["latitude", "longitude"].includes(name) ? {} : { latitude: "", longitude: "" }),
-      }));
+      setValues((previous) => ({ ...previous, [name]: value }));
     }
     setErrors({});
   }
@@ -76,7 +71,9 @@ export function RoomAddressEditForm({ roomId, location }: RoomAddressEditFormPro
 
   const readyToVerify = canVerifyRoomAddress(location);
   const verified = location.addressVerifiedAt !== null && location.addressVerifiedBy !== null && readyToVerify;
-  const parsedValues = roomAddressFormSchema.safeParse(values);
+  const lookupOnSave = hasBuildingAddressChanged(values, location);
+  const formValues = lookupOnSave ? { ...values, latitude: "", longitude: "" } : values;
+  const parsedValues = roomAddressFormSchema.safeParse(formValues);
   const dirty = parsedValues.success
     ? Object.keys(buildRoomAddressPatch(parsedValues.data, location)).length > 0
     : ROOM_ADDRESS_FORM_FIELDS.some((field) => values[field] !== String(location[field] ?? ""));
@@ -109,8 +106,13 @@ export function RoomAddressEditForm({ roomId, location }: RoomAddressEditFormPro
             />
           ))}
           <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
-            <Input error={errors.latitude} id="room-latitude" label="위도" max={90} min={-90} name="latitude" onChange={handleChange} step="any" type="number" value={values.latitude} />
-            <Input error={errors.longitude} id="room-longitude" label="경도" max={180} min={-180} name="longitude" onChange={handleChange} step="any" type="number" value={values.longitude} />
+            <Input error={errors.latitude} id="room-latitude" label="위도" max={90} min={-90} name="latitude" onChange={handleChange} readOnly={lookupOnSave} step="any" type="number" value={formValues.latitude} />
+            <Input error={errors.longitude} id="room-longitude" label="경도" max={180} min={-180} name="longitude" onChange={handleChange} readOnly={lookupOnSave} step="any" type="number" value={formValues.longitude} />
+            {lookupOnSave && (
+              <p className="text-compact text-ink-subtle sm:col-span-2" role="status">
+                도로명 또는 지번 주소가 변경되어 저장할 때 좌표를 다시 조회합니다. 좌표는 저장 후 수정할 수 있습니다.
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap items-start justify-end gap-3 sm:col-span-2">
             <div className="min-w-0 flex-1"><ActionFeedback result={result} /></div>
