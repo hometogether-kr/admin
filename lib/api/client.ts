@@ -29,6 +29,7 @@ import {
   authorizeAdminSessionForOperation,
   requireAuthorizedAdminSession,
 } from "@/lib/auth/authorize";
+import type { MemberAuditReason } from "@/features/users/kakao-sync-contracts";
 import { AdminAuthError } from "@/lib/auth/errors";
 import { refreshAdminSession } from "@/lib/auth/refresh";
 import { normalizeReturnTo } from "@/lib/auth/return-to";
@@ -49,6 +50,7 @@ type AdminRequestBase = {
 
 export type AdminReadRequest<Schema extends z.ZodType> = AdminRequestBase & {
   readonly operationId: AdminReadOperationId;
+  readonly auditReason?: MemberAuditReason;
   readonly responseSchema: Schema;
   readonly returnTo: string;
 };

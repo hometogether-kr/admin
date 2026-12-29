@@ -15,6 +15,7 @@ const LIST_ROUTE_RULES: readonly ListRouteRule[] = [
   { path: "/host-contracts", queryKeys: ["page", "status"] },
   { path: "/", queryKeys: [] },
   { path: "/users", queryKeys: [] },
+  { path: "/users/link-requests", queryKeys: ["requestId"] },
   { path: "/rooms", queryKeys: ["page", "limit", "status", "hostId"] },
   { path: "/reservations", queryKeys: ["status"] },
   { path: "/contracts", queryKeys: [] },
@@ -69,11 +70,14 @@ export function normalizeReturnTo(input: unknown): string {
   const rawQuery =
     queryStart === -1 ? "" : parsedInput.data.slice(queryStart + 1);
 
-  if (DETAIL_PATH_PATTERN.test(pathname)) {
+  const isUserDetail = pathname.startsWith("/users/") && DETAIL_PATH_PATTERN.test(pathname);
+  if (!isUserDetail && DETAIL_PATH_PATTERN.test(pathname)) {
     return queryStart === -1 ? pathname : "/";
   }
 
-  const routeRule = SETTLEMENT_DETAIL_PATTERN.test(pathname)
+  const routeRule = isUserDetail
+    ? { queryKeys: ["auditReason"] }
+    : SETTLEMENT_DETAIL_PATTERN.test(pathname)
     ? { queryKeys: ["roundPage", "auditPage"] }
     : LIST_ROUTE_RULES.find((rule) => rule.path === pathname);
   if (routeRule === undefined) {

@@ -93,6 +93,12 @@ export async function adminApiStatusError(response: Response, operationId: Admin
 
 export function adminApiFailureResult(error: AdminApiError): AdminActionError {
   // Upstream bodies and internal causes stay server-side; clients receive stable Korean copy.
+  if (error.operationId === "USR-16" && error.status === 409 && error.code === "CUSTOMER_LINK_REVIEW_REQUIRED") {
+    return adminActionFailure("운영 고객 후보가 여러 명이거나 이미 연결되어 있습니다. 후보를 다시 확인해 주세요.");
+  }
+  if (error.operationId === "USR-08" && error.status === 409 && error.code === "MEMBER_MANAGEMENT_VERSION_REQUIRED") {
+    return adminActionFailure("회원관리 방식이 변경됐습니다. 새로고침한 뒤 열람 사유를 선택해 주세요.");
+  }
   if(error.operationId === "HCT-10" && error.kind === "http") {
     if(error.status === 503 && error.code === "NOTIFICATIONS_NOT_READY") return adminActionFailure("알림톡 발송 설정과 승인된 템플릿이 아직 준비되지 않았습니다.");
     if(error.status === 409 && error.code === "NOTIFICATION_IN_PROGRESS") return adminActionFailure("이미 발송 처리 중입니다. 새로고침하여 전달 결과를 먼저 확인해 주세요.");
