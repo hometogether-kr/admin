@@ -5,6 +5,7 @@ import { ROOM_INTAKE_LIST_PATH } from "@/features/room-intakes/constants";
 const sections = [
   { id: "consultations", href: "/host-consultations", label: "상담 신청" },
   { id: "room-intakes", href: ROOM_INTAKE_LIST_PATH, label: "간편 매물 접수" },
+  { id: "karrot", href: "/host-consultations/karrot", label: "당근 상담" },
 ] as const;
 
 export function HostConsultationSectionNavigation({
