@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { PageHeader } from "@/components/admin/page-header";
 import { formatHostConsultationDateTime as formatTime } from "@/features/host-consultations/presentation";
 import { KarrotControls } from "@/features/karrot/controls";
-import { listPath, detailPath, karrotDetail } from "@/features/karrot/schema";
+import { detailPath, karrotDetail } from "@/features/karrot/schema";
 import { readAdminApi } from "@/lib/api/client";
 import { AdminApiError } from "@/lib/api/errors";
 
@@ -29,8 +27,10 @@ export default async function KarrotDetailPage({ params }: { params: Promise<{ i
   const phone = item.phone.replace(/^(010)(\d{4})(\d{4})$/, "$1-$2-$3");
   const panel = "grid gap-4 rounded-panel border border-line bg-surface p-5";
   return (
-    <div className="grid max-w-4xl gap-5">
-      <PageHeader title="당근 상담 상세" eyebrow={<Link className="admin-focus text-brand" href={listPath}>당근 상담 목록</Link>} />
+    <KarrotControls key={item.id} id={id} completed={item.completed}
+      recipient={item.name && /^010\d{8}$/.test(item.phone) ? `${item.name}님(${phone})` : null}
+      version={item.version} memo={item.memo}
+      processing={item.deliveries.some(({ state }) => ["queued", "sending", "pending"].includes(state))}>
       <dl className={panel + " sm:grid-cols-3"}>
         <div><dt className="text-label text-ink-subtle">이름</dt><dd>{item.name || "미입력"}</dd></div>
         <div><dt className="text-label text-ink-subtle">연락처</dt>
@@ -65,9 +65,6 @@ export default async function KarrotDetailPage({ params }: { params: Promise<{ i
           );
         })}
       </section>
-      <KarrotControls key={item.id} id={id} name={item.name} phone={phone} completed={item.completed}
-        version={item.version} memo={item.memo}
-        processing={item.deliveries.some(({ state }) => ["queued", "sending", "pending"].includes(state))} />
-    </div>
+    </KarrotControls>
   );
 }
