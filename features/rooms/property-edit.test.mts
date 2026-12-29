@@ -69,7 +69,49 @@ for (const patch of [
   });
 }
 
-test("주소를 보정할 때 변경되지 않은 기존 좌표를 재사용하지 않는다", () => {
+test("시·도와 시·군·구를 각각 또는 함께 보완할 때 기존 좌표를 전송한다", () => {
+  const values = forms.roomAddressFormSchema.parse(addressInput());
+  for (const missing of [{ sido: null }, { sigungu: null }, { sido: null, sigungu: null }]) {
+    const original = { ...location, ...missing };
+    assert.deepEqual(forms.buildRoomAddressPatch(values, original), {
+      ...(missing.sido === null && { sido: location.sido }),
+      ...(missing.sigungu === null && { sigungu: location.sigungu }),
+      latitude: location.latitude, longitude: location.longitude,
+    });
+  }
+});
+
+test("건물 유형, 동·호수, 상세 주소를 수정해도 좌표를 유지한다", () => {
+  const edits = { buildingType: "apartment", buildingDong: "103동", unitNumber: "501호", addressDetail: "103동 501호" };
+  const values = forms.roomAddressFormSchema.parse({ ...addressInput(), ...edits });
+  assert.deepEqual(forms.buildRoomAddressPatch(values, location), {
+    ...edits, latitude: location.latitude, longitude: location.longitude,
+  });
+});
+
+test("좌표가 없는 매물도 지역만 보완하면 재조회하지 않는다", () => {
+  const values = forms.roomAddressFormSchema.parse({ ...addressInput(), latitude: "", longitude: "" });
+  const original = { ...location, sido: null, latitude: null, longitude: null };
+  assert.deepEqual(forms.buildRoomAddressPatch(values, original), {
+    sido: location.sido, latitude: null, longitude: null,
+  });
+});
+
+test("건물 주소의 공백만 정리할 때 좌표를 유지한다", () => {
+  const addressRoad = "서울특별시  마포구 성미산로 10";
+  const values = forms.roomAddressFormSchema.parse({ ...addressInput(), addressRoad });
+  assert.deepEqual(forms.buildRoomAddressPatch(values, location), {
+    addressRoad, latitude: location.latitude, longitude: location.longitude,
+  });
+});
+
+test("지번과 지역을 함께 변경하면 빈 좌표를 전송하지 않고 재조회를 요청한다", () => {
+  const edits = { addressJibun: "서울특별시 마포구 연남동 2", sigungu: "마포구" };
+  const values = forms.roomAddressFormSchema.parse({ ...addressInput(), ...edits, latitude: "", longitude: "" });
+  assert.deepEqual(forms.buildRoomAddressPatch(values, { ...location, sigungu: null }), edits);
+});
+
+test("도로명 주소 변경 시 기존 좌표를 재사용하지 않는다", () => {
   assert.ok(forms.buildRoomAddressPatch);
   const values = forms.roomAddressFormSchema.parse({ ...addressInput(), addressRoad: "서울특별시 마포구 성미산로 20" });
   assert.deepEqual(forms.buildRoomAddressPatch(values, location), { addressRoad: "서울특별시 마포구 성미산로 20" });

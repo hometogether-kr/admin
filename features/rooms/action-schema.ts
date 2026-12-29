@@ -98,14 +98,23 @@ export function buildRoomMetadataPatch(values: RoomMetadataValues, original: Roo
   };
 }
 
+type BuildingAddress = Pick<RegistrationLocation, "addressRoad" | "addressJibun">;
+
+export function hasBuildingAddressChanged(values: BuildingAddress, original: BuildingAddress) {
+  const normalize = (address: string | null) => (address ?? "").normalize("NFC").trim().replace(/\s+/g, " ");
+  return normalize(values.addressRoad) !== normalize(original.addressRoad)
+    || normalize(values.addressJibun) !== normalize(original.addressJibun);
+}
+
 export function buildRoomAddressPatch(values: RoomAddressValues, original: RegistrationLocation) {
   const patch: Record<string, string | number | null> = {};
   for (const field of ROOM_ADDRESS_FORM_FIELDS) {
     if (field === "latitude" || field === "longitude") continue;
     if (values[field] !== original[field]) patch[field] = values[field];
   }
-  // Unchanged coordinates must not restore an old building's location after an address edit.
-  if (values.latitude !== original.latitude || values.longitude !== original.longitude) {
+  // Omitting both coordinates triggers a lookup. An explicit null pair clears them.
+  if (hasBuildingAddressChanged(values, original)) return patch;
+  if (Object.keys(patch).length > 0 || values.latitude !== original.latitude || values.longitude !== original.longitude) {
     patch.latitude = values.latitude;
     patch.longitude = values.longitude;
   }
