@@ -1,15 +1,19 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ActionFeedback } from "@/components/admin/action-feedback";
+import { PageHeader } from "@/components/admin/page-header";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { INITIAL_ADMIN_ACTION_RESULT } from "@/lib/actions/result";
 import { complete, saveMemo } from "./actions";
-import type { KarrotDetail } from "./schema";
+import { listPath, type KarrotDetail } from "./schema";
 
-export function KarrotControls({ id, name, phone, memo, version, completed, processing }:
-  Pick<KarrotDetail, "id" | "name" | "phone" | "memo" | "version" | "completed"> & { processing: boolean }) {
+export function KarrotControls({ id, recipient, memo, version, completed, processing, children }:
+  Pick<KarrotDetail, "id" | "memo" | "version" | "completed"> &
+  { recipient: string | null; processing: boolean; children: ReactNode }) {
   const router = useRouter();
   const [draft, setDraft] = useState(memo);
   const [base, setBase] = useState(version);
@@ -17,13 +21,36 @@ export function KarrotControls({ id, name, phone, memo, version, completed, proc
   const [result, finish, pending] = useActionState(complete.bind(null, id), INITIAL_ADMIN_ACTION_RESULT);
   const done = completed || result.kind === "success";
   useEffect(() => {
-    if (!processing || saving || pending || draft !== memo) return;
+    if (!processing || saving || pending) return;
     const timer = setInterval(() => router.refresh(), 10000);
     return () => clearInterval(timer);
-  }, [processing, saving, pending, router, draft, memo]);
+  }, [processing, saving, pending, router]);
 
   return (
-    <div className="grid gap-5">
+    <div className="grid min-w-0 max-w-4xl gap-5">
+      <PageHeader
+        title="당근 상담 상세"
+        eyebrow={<Link className="admin-focus text-brand" href={listPath}>당근 상담 목록</Link>}
+        actions={done || pending ? (
+          <Button disabled loading={pending} variant="primary">{done ? "상담완료" : "처리 중"}</Button>
+        ) : (
+          <ConfirmDialog
+            id="karrot-complete"
+            triggerLabel="상담 완료"
+            triggerVariant="primary"
+            title="전화 상담을 완료할까요?"
+            description={recipient
+              ? `${recipient}에게 상담 완료 알림톡을 보냅니다. 전화 상담을 마쳤는지 확인해 주세요.`
+              : "이름 또는 휴대전화 번호가 유효하지 않아 알림톡을 보낼 수 없습니다. 상담만 완료합니다."}
+            confirmLabel={recipient ? "완료하고 알림톡 발송" : "상담만 완료"}
+            disabled={saving}
+            confirmDisabled={saving}
+            onConfirm={() => startTransition(() => finish())}
+          />
+        )}
+      />
+      <ActionFeedback result={result} />
+      {children}
       <form action={save} className="grid gap-3 rounded-panel border border-line bg-surface p-5">
         <label htmlFor="memo" className="font-semibold text-ink-strong">내부 상담 메모</label>
         <textarea id="memo" name="memo" rows={4} maxLength={2000}
@@ -39,15 +66,6 @@ export function KarrotControls({ id, name, phone, memo, version, completed, proc
           <Button className="ml-auto" variant="secondary" size="small" type="submit" loading={saving}
             disabled={pending || draft.trim() === memo}>메모 저장</Button>
         </div>
-      </form>
-      <form action={finish} className="flex flex-wrap items-center justify-end gap-4"
-        onSubmit={(event) => {
-          if (done || pending || !window.confirm((name || "이름 미입력") + " (" + (phone || "연락처 없음") + ") 고객의 상담을 완료할까요?\n발송이 활성화된 유효한 번호에만 완료 알림톡이 발송됩니다.")) event.preventDefault();
-        }}>
-        <ActionFeedback result={result} />
-        <Button variant="primary" type="submit" loading={pending} disabled={saving || done}>
-          {done ? "상담완료" : "상담 완료"}
-        </Button>
       </form>
     </div>
   );
