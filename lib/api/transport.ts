@@ -4,6 +4,7 @@ import { readBoundedPdf } from "@/features/host-contracts/pdf-response";
 import ky, { TimeoutError, type Options } from "ky";
 import { z } from "zod";
 
+import { memberAuditReasonSchema, type MemberAuditReason } from "@/features/users/kakao-sync-contracts";
 import { AdminApiError, adminApiStatusError } from "@/lib/api/errors";
 import { IDEMPOTENT_OPERATION_IDS, type AdminOperationId } from "@/lib/api/operations";
 import {
@@ -35,6 +36,7 @@ export type AdminTransportRequest = {
   readonly query?: AdminQuery;
   readonly body?: AdminJsonBody;
   readonly idempotencyKey?: string;
+  readonly auditReason?: MemberAuditReason;
 };
 
 const adminApi = ky.create({
@@ -62,10 +64,21 @@ function requestOptions(request: AdminTransportRequest): Options {
     const version = z.number().int().min(1).max(2_147_483_647).safeParse(request.body?.expectedVersion);
     if (!version.success) throw new AdminApiError({ kind: "request", operationId: operation.id });
   }
+  const auditReason = memberAuditReasonSchema.safeParse(request.auditReason);
+  if (
+    (operation.id === "USR-11" && !auditReason.success) ||
+    (operation.id !== "USR-11" && request.auditReason !== undefined)
+  ) {
+    throw new AdminApiError({ kind: "request", operationId: operation.id });
+  }
   const searchParams = buildAdminSearchParams(operation, request.query);
   return {
     method: operation.method,
-    headers: { Authorization: `Bearer ${request.session.accessToken}`, ...(requiresKey && key.success ? { "Idempotency-Key": key.data.toLowerCase() } : {}) },
+    headers: {
+      Authorization: `Bearer ${request.session.accessToken}`,
+      ...(requiresKey && key.success ? { "Idempotency-Key": key.data.toLowerCase() } : {}),
+      ...(auditReason.success ? { "X-Audit-Reason": auditReason.data } : {}),
+    },
     ...(searchParams === undefined ? {} : { searchParams }),
     ...(request.body === undefined ? {} : { json: request.body }),
   };

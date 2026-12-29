@@ -12,6 +12,7 @@ import type { AdminJsonBody } from "@/lib/api/client";
 import { AdminApiError, adminApiFailureResult } from "@/lib/api/errors";
 import {
   adminUserDetailSchema,
+  adminUserListSchema,
   sanctionFormSchema,
   sanctionSchema,
   studentProfileSchema,
@@ -25,24 +26,36 @@ async function validateStudentTarget(
   userId: UserId,
   read: AdminMutationActionContext["read"],
 ): Promise<AdminActionResult | null> {
-  let user;
+  let role;
   try {
-    user = await read({
+    const user = await read({
       operationId: "USR-02",
       pathParameters: { id: userId },
       responseSchema: adminUserDetailSchema,
       returnTo: `/users/${userId}`,
     });
+    role = user.role;
   } catch (cause) {
-    if (cause instanceof AdminApiError) {
+    if (cause instanceof AdminApiError && cause.status === 409 &&
+        cause.code === "MEMBER_MANAGEMENT_VERSION_REQUIRED") {
+      const users = await read({
+        operationId: "USR-01",
+        responseSchema: adminUserListSchema,
+        returnTo: "/users",
+      });
+      const user = users.find((member) => member.id === userId);
+      if (!user) return adminActionFailure("대상을 찾을 수 없습니다.");
+      role = user.role;
+    } else if (cause instanceof AdminApiError) {
       return cause.status === 404
         ? adminActionFailure("대상을 찾을 수 없습니다.")
         : adminApiFailureResult(cause);
+    } else {
+      throw cause;
     }
-    throw cause;
   }
 
-  if (user.role !== "student") {
+  if (role !== "student") {
     return adminActionFailure("학생 사용자에게만 인증 작업을 수행할 수 있습니다.");
   }
   return null;
