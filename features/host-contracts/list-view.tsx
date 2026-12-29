@@ -100,6 +100,7 @@ export function HostContractList({
                     <Link
                       className="admin-focus whitespace-nowrap font-semibold text-brand underline underline-offset-4"
                       href={`/host-contracts/${c.id}`}
+                      prefetch={false}
                       aria-label={`${c.hostName ?? c.maskedPhone} 계약 상세`}
                     >
                       상세 보기

@@ -29,6 +29,7 @@ export const hostContractSchema = z.object({
 });
 export type HostContract = z.infer<typeof hostContractSchema>;
 export const hostContractDetailSchema = hostContractSchema.extend({
+  registeredPhone: z.string().regex(/^010\d{8}$/),
   specialTerms: z.string().nullable(),
   templateVersionId: z.uuid().nullable(),
   updatedAt: z.iso.datetime(),
