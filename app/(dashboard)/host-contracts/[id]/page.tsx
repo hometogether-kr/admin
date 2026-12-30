@@ -35,7 +35,10 @@ export default async function HostContractDetailPage({
     c.status === "in_progress" ? (await listContractTemplates(id)).items : [];
   const rows = [
     ["집주인", c.hostName ?? "정보 입력 전"],
-    ["등록 연락처", c.maskedPhone],
+    [
+      "등록 연락처",
+      c.registeredPhone.replace(/^(010)(\d{4})(\d{4})$/, "$1-$2-$3"),
+    ],
     ["주택", c.address ?? "정보 입력 전"],
     ["월세", won(c.monthlyRentKrw)],
     ["보증금", won(c.depositKrw)],
